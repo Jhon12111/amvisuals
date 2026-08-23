@@ -1,0 +1,12 @@
+# dependencies (none needed — static site)
+node_modules/
+
+# vercel
+.vercel/
+
+# os / editor
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/

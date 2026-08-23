@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="violet">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard — AM Visuals</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E⚙️%3C/text%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  body{overflow-x:hidden}
+  .dash{max-width:1080px;margin:0 auto;padding:30px 20px 90px}
+  .dash-top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:28px}
+  .dash-top h1{font-size:1.5rem;display:flex;align-items:center;gap:12px}
+  .dash-top .brand-mark{width:40px;height:40px;border-radius:11px}
+  .dash-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  #saveState{font-size:.8rem;color:var(--muted)}
+
+  .dash-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:5}
+  .dash-tab{padding:9px 18px;border-radius:100px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-size:.85rem;font-weight:500;transition:.25s}
+  .dash-tab:hover{color:var(--text)}
+  .dash-tab.active{background:var(--grad);color:#0a0512;border-color:transparent;box-shadow:0 6px 20px var(--glow)}
+
+  .panel{display:none;animation:fade .3s}
+  .panel.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}}
+
+  .card{padding:26px;margin-bottom:20px}
+  .card h2{font-size:1.1rem;margin-bottom:6px}
+  .card .hint{color:var(--muted);font-size:.85rem;margin-bottom:18px}
+
+  label{display:block;font-size:.82rem;color:var(--muted);margin-bottom:14px;font-weight:500}
+  input,textarea,select{
+    width:100%;margin-top:6px;padding:12px 14px;border-radius:12px;
+    background:var(--bg-2);border:1px solid var(--border);color:var(--text);
+    font-family:inherit;font-size:.92rem;transition:.2s;
+  }
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+  textarea{resize:vertical}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:end}
+  .grid2 label{margin-bottom:0}
+
+  .switch{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .switch input{width:auto;margin:0}
+
+  .repeat-item{padding:18px;margin-bottom:14px}
+  .repeat-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .repeat-tools{display:flex;gap:6px}
+  .tag-row{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+  .tag-row input{margin-top:0}
+  .mini{width:34px;height:34px;border-radius:9px;border:1px solid var(--border);background:var(--surface);font-size:.9rem;transition:.2s;flex:none}
+  .mini:hover{border-color:var(--accent)}
+  .mini.danger:hover{border-color:#ff5470;color:#ff5470;box-shadow:0 0 14px rgba(255,84,112,.4)}
+  .wthumb{width:160px;border-radius:10px;margin-top:12px;border:1px solid var(--border)}
+
+  .btn-sm{padding:11px 20px;border-radius:100px;font-size:.85rem;font-weight:600}
+  .add-btn{border:1px dashed var(--border);background:var(--surface);color:var(--text);width:100%;padding:14px;border-radius:14px;transition:.25s;font-weight:500}
+  .add-btn:hover{border-color:var(--accent);color:var(--accent);box-shadow:0 0 20px var(--glow)}
+
+  .photo-box{width:150px;height:190px;border-radius:16px;overflow:hidden;border:1px solid var(--border);background:var(--bg-2)}
+
+  .theme-pick{display:flex;gap:16px;flex-wrap:wrap}
+  .theme-card{flex:1;min-width:180px;padding:20px;border-radius:18px;border:2px solid var(--border);cursor:pointer;transition:.25s;text-align:left}
+  .theme-card.active{border-color:var(--accent);box-shadow:0 0 26px var(--glow)}
+  .theme-card .sw{display:flex;gap:8px;margin-bottom:14px}
+  .theme-card .sw i{width:26px;height:26px;border-radius:8px;display:block}
+  .theme-card b{display:block;margin-bottom:4px}
+  .theme-card span{font-size:.8rem;color:var(--muted)}
+
+  .publish-note{padding:16px;border-radius:14px;background:var(--surface-strong);border:1px solid var(--border);font-size:.86rem;color:var(--muted);margin-top:14px;line-height:1.7}
+  .publish-note b{color:var(--text)}
+  code{background:var(--bg-2);padding:2px 8px;border-radius:6px;color:var(--accent);font-size:.85em}
+
+  /* gate */
+  #gate{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:20px}
+  .gate-box{max-width:380px;width:100%;padding:40px 34px;text-align:center}
+  .gate-box h2{margin-bottom:8px}
+  .gate-box p{color:var(--muted);font-size:.88rem;margin-bottom:22px}
+  #gateErr{color:#ff5470;font-size:.82rem;min-height:20px;margin-top:10px}
+  .steps{counter-reset:s;margin-top:10px}
+  .steps li{list-style:none;position:relative;padding-left:34px;margin-bottom:12px}
+  .steps li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:var(--grad);color:#0a0512;display:grid;place-items:center;font-size:.75rem;font-weight:700}
+  @media(max-width:600px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="bg-vignette"></div>
+
+<!-- Gate -->
+<div id="gate">
+  <div class="gate-box glass">
+    <div class="brand-mark" style="margin:0 auto 18px;width:52px;height:52px;font-size:1.2rem">AM</div>
+    <h2>Dashboard Access</h2>
+    <p>Enter your PIN to manage the site.</p>
+    <input id="gatePin" type="password" placeholder="PIN (default: amv)" style="text-align:center;letter-spacing:.3em">
+    <button id="gateBtn" class="btn btn-primary" style="width:100%;margin-top:14px;justify-content:center">Unlock</button>
+    <div id="gateErr"></div>
+  </div>
+</div>
+
+<div class="dash">
+  <div class="dash-top">
+    <h1><span class="brand-mark">AM</span> AM Visuals · Dashboard</h1>
+    <div class="dash-actions">
+      <span id="saveState">○ Idle</span>
+      <a href="index.html" target="_blank" class="btn btn-ghost btn-sm">👁 Preview Site</a>
+      <button id="publishBtn" class="btn btn-primary btn-sm">⬇ Publish (Export content.js)</button>
+    </div>
+  </div>
+
+  <div class="dash-tabs">
+    <button class="dash-tab active" data-tab="profile">Profile</button>
+    <button class="dash-tab" data-tab="intro">TV Intro</button>
+    <button class="dash-tab" data-tab="work">Videos</button>
+    <button class="dash-tab" data-tab="services">Services</button>
+    <button class="dash-tab" data-tab="stats">Stats</button>
+    <button class="dash-tab" data-tab="contact">Contact</button>
+    <button class="dash-tab" data-tab="theme">Theme</button>
+    <button class="dash-tab" data-tab="publish">Publish</button>
+  </div>
+
+  <!-- ===== PROFILE ===== -->
+  <div class="panel active" id="panel-profile">
+    <div class="card glass">
+      <h2>Profile & Hero</h2>
+      <p class="hint">This shows in the big hero section at the top of your site.</p>
+      <div class="grid2">
+        <label>Name<input data-bind="profile.name"></label>
+        <label>Role / Title<input data-bind="profile.role"></label>
+      </div>
+      <label>Tagline (under the name)<input data-bind="profile.tagline"></label>
+      <div class="grid2">
+        <label>Location<input data-bind="profile.location"></label>
+        <label>Availability status<input data-bind="profile.availability"></label>
+      </div>
+      <label>Site name (navbar)<input data-bind="meta.siteName"></label>
+    </div>
+
+    <div class="card glass">
+      <h2>About Section</h2>
+      <p class="hint">Your photo + bio.</p>
+      <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start">
+        <div>
+          <div class="photo-box" id="photoPreview"></div>
+          <label style="margin-top:12px">Upload photo (max 1.5MB)
+            <input type="file" id="photoFile" accept="image/*">
+          </label>
+        </div>
+        <div style="flex:1;min-width:240px">
+          <label>…or paste an image URL
+            <input id="photoUrl" data-bind="profile.photo" placeholder="https://...">
+          </label>
+          <label>Bio<textarea rows="6" data-bind="profile.bio"></textarea></label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== TV INTRO ===== -->
+  <div class="panel" id="panel-intro">
+    <div class="card glass">
+      <h2>Analog TV Intro</h2>
+      <p class="hint">When a visitor enters, an old analog TV powers on and plays your intro video (embedded from YouTube).</p>
+      <div class="switch"><input type="checkbox" id="introEnabled" data-bind="intro.enabled"><label for="introEnabled" style="margin:0">Enable the TV intro</label></div>
+      <div class="switch"><input type="checkbox" id="introAuto" data-bind="intro.autoOpen"><label for="introAuto" style="margin:0">Auto power-on the TV (else visitor clicks it)</label></div>
+      <label>Intro YouTube link or ID<input data-bind="intro.youtubeId" data-yt placeholder="https://youtu.be/xxxx or xxxx"></label>
+      <div class="grid2">
+        <label>Hint heading<input data-bind="intro.heading"></label>
+        <label>Hint subheading<input data-bind="intro.subheading"></label>
+      </div>
+      <p class="publish-note">💡 Paste a full YouTube link — the ID is extracted automatically. The video should be public or unlisted.</p>
+    </div>
+  </div>
+
+  <!-- ===== WORK ===== -->
+  <div class="panel" id="panel-work">
+    <div class="card glass">
+      <h2>Portfolio Videos</h2>
+      <p class="hint">Add, edit, reorder or remove videos. Thumbnails come from YouTube automatically.</p>
+      <div id="workList"></div>
+      <button class="add-btn" id="addWork">＋ Add Video</button>
+    </div>
+    <div class="card glass">
+      <h2>Categories / Filters</h2>
+      <p class="hint">These are the filter buttons on the Work section. "All" is fixed.</p>
+      <div id="catList"></div>
+      <button class="add-btn" id="addCat">＋ Add Category</button>
+    </div>
+  </div>
+
+  <!-- ===== SERVICES ===== -->
+  <div class="panel" id="panel-services">
+    <div class="card glass">
+      <h2>Services</h2>
+      <p class="hint">The three (or more) things you offer.</p>
+      <div id="svcList"></div>
+      <button class="add-btn" id="addSvc">＋ Add Service</button>
+    </div>
+  </div>
+
+  <!-- ===== STATS ===== -->
+  <div class="panel" id="panel-stats">
+    <div class="card glass">
+      <h2>Stats</h2>
+      <p class="hint">Numbers shown under the hero (years, videos, views…).</p>
+      <div id="statList"></div>
+      <button class="add-btn" id="addStat">＋ Add Stat</button>
+    </div>
+  </div>
+
+  <!-- ===== CONTACT ===== -->
+  <div class="panel" id="panel-contact">
+    <div class="card glass">
+      <h2>Contact</h2>
+      <div class="grid2">
+        <label>Email<input data-bind="contact.email"></label>
+        <label>Phone (optional)<input data-bind="contact.phone"></label>
+      </div>
+      <label>Call-to-action headline<input data-bind="contact.cta"></label>
+    </div>
+    <div class="card glass">
+      <h2>Social Links</h2>
+      <p class="hint">Empty links are hidden on the site.</p>
+      <div id="socList"></div>
+      <button class="add-btn" id="addSoc">＋ Add Social</button>
+    </div>
+  </div>
+
+  <!-- ===== THEME ===== -->
+  <div class="panel" id="panel-theme">
+    <div class="card glass">
+      <h2>Color Theme</h2>
+      <p class="hint">Pick the vibe. Visitors can also toggle it live with the ◑ button.</p>
+      <div class="theme-pick">
+        <button class="theme-card" data-theme-pick="violet">
+          <div class="sw"><i style="background:#8b5cff"></i><i style="background:#2f7bff"></i><i style="background:#05030d"></i></div>
+          <b>Violet Glow</b><span>Dark purple + blue + black</span>
+        </button>
+        <button class="theme-card" data-theme-pick="gold">
+          <div class="sw"><i style="background:#ffc531"></i><i style="background:#ff8a1e"></i><i style="background:#08060a"></i></div>
+          <b>Gold Glow</b><span>Dark yellow + amber + black</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PUBLISH ===== -->
+  <div class="panel" id="panel-publish">
+    <div class="card glass">
+      <h2>Publish Your Changes</h2>
+      <p class="hint">Your edits are saved in this browser instantly. To make them live for everyone, publish:</p>
+      <button id="publishBtn2" onclick="document.getElementById('publishBtn').click()" class="btn btn-primary" style="justify-content:center">⬇ Download updated content.js</button>
+      <div class="publish-note" id="publishHelp" style="display:none">
+        <b>✓ Downloaded!</b> Now publish it:
+        <ol class="steps">
+          <li>Find the downloaded <code>content.js</code></li>
+          <li>Upload it into your site's <code>js/</code> folder, replacing the old one (Vercel, Netlify, cPanel, GitHub — any host)</li>
+          <li>Done — every visitor now sees your changes.</li>
+        </ol>
+      </div>
+      <div class="publish-note">
+        <b>How it works:</b> the site is fully static, so there's no server database. The dashboard writes your content into <code>content.js</code>. Replace that one file on your host and the whole site updates. No rebuild needed.
+      </div>
+    </div>
+
+    <div class="card glass">
+      <h2>Backup & Restore</h2>
+      <p class="hint">Export a JSON backup, or import one to restore.</p>
+      <div class="dash-actions">
+        <button id="exportJson" class="btn btn-ghost btn-sm">⬇ Export JSON backup</button>
+        <label class="btn btn-ghost btn-sm" style="margin:0;cursor:pointer">⬆ Import JSON<input type="file" id="importJson" accept="application/json,.json" style="display:none"></label>
+        <button id="resetBtn" class="btn btn-ghost btn-sm" style="border-color:#ff5470;color:#ff5470">↺ Reset to defaults</button>
+      </div>
+    </div>
+
+    <div class="card glass">
+      <h2>Dashboard PIN</h2>
+      <p class="hint">Change the PIN used to open this dashboard (stored in your browser only). Default: <code>amv</code></p>
+      <div class="grid2">
+        <label>New PIN<input id="newPin" type="text" placeholder="new pin"></label>
+        <button id="setPin" class="btn btn-ghost btn-sm" style="align-self:end">Update PIN</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="js/content.js"></script>
+<script src="js/dashboard.js"></script>
+</body>
+</html>

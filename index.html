@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="violet">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ashik Mahmud — Video Editor | AM Visuals</title>
+<meta name="description" content="Ashik Mahmud — professional video editor specializing in talking head, long form, and faceless documentary edits.">
+<meta property="og:title" content="Ashik Mahmud — AM Visuals">
+<meta property="og:description" content="Professional video editor · Talking Head · Long Form · Faceless Documentary">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎬%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Loader -->
+<div id="loader"><div class="loader-ring"></div></div>
+
+<!-- 3D background -->
+<canvas id="bg-canvas"></canvas>
+<div class="bg-grid"></div>
+<div class="bg-vignette"></div>
+<div class="noise"></div>
+
+<!-- ===================== ANALOG TV INTRO ===================== -->
+<div class="tv-stage" id="tvStage">
+  <div class="tv-hint" id="tvHint">
+    <div class="h" id="tvHintH">PRESS PLAY</div>
+    <div class="s" id="tvHintS">Reel of the year</div>
+  </div>
+
+  <div class="tv" id="tv">
+    <div class="tv-antenna"></div>
+    <div class="tv-body">
+      <div class="tv-screen-frame">
+        <div class="tv-screen">
+          <div id="tvScreen"></div>
+          <div class="tv-static"></div>
+          <div class="tv-scan"></div>
+          <div class="tv-glow"></div>
+          <div class="tv-off"><div class="tv-power-line"></div></div>
+        </div>
+      </div>
+      <div class="tv-controls">
+        <div class="tv-brand">AM · VISUALS</div>
+        <div class="tv-knobs"><div class="knob"></div><div class="knob"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tv-actions">
+    <button class="tv-skip" id="tvSkip">Skip Intro</button>
+    <button class="tv-skip" id="tvEnter" style="border-color:var(--accent);color:var(--text)">Enter Site →</button>
+  </div>
+</div>
+
+<!-- ===================== NAV ===================== -->
+<nav class="nav" id="nav">
+  <a class="brand" href="#top">
+    <span class="brand-mark" id="brandMark">AM</span>
+    <span id="brandName">AM Visuals</span>
+  </a>
+  <div class="nav-links" id="navLinks">
+    <a href="#work">Work</a>
+    <a href="#services">Services</a>
+    <a href="#about">About</a>
+    <a href="#contact">Contact</a>
+  </div>
+  <div class="nav-cta">
+    <button class="theme-toggle" id="themeToggle" title="Switch theme">◑</button>
+    <a href="#contact" class="btn btn-primary" style="padding:11px 22px">Hire Me</a>
+    <button class="nav-burger" id="burger">☰</button>
+  </div>
+</nav>
+
+<main id="top">
+
+  <!-- ===================== HERO ===================== -->
+  <header class="hero wrap">
+    <div class="hero-inner">
+      <div class="status"><span class="dot"></span><span id="availability">Available for new projects</span></div>
+      <h1><span class="line"><span class="gradient-text" id="heroName">Ashik Mahmud</span></span></h1>
+      <p class="role" id="heroRole">A professional <b>Video Editor</b></p>
+      <p class="tagline" id="heroTag">Talking Head · Long Form · Faceless Documentary</p>
+      <div class="hero-cta">
+        <a href="#work" class="btn btn-primary">▶ View My Work</a>
+        <a href="#contact" class="btn btn-ghost">Let's Talk</a>
+      </div>
+    </div>
+    <div class="hero-scroll"><span>Scroll</span><span class="bar"></span></div>
+  </header>
+
+  <!-- ===================== STATS ===================== -->
+  <section style="padding-top:0">
+    <div class="wrap">
+      <div class="stats" id="stats"></div>
+    </div>
+  </section>
+
+  <!-- ===================== WORK ===================== -->
+  <section id="work">
+    <div class="wrap">
+      <div class="work-head">
+        <div>
+          <span class="eyebrow reveal">Selected Work</span>
+          <h2 class="title reveal">Recent <span class="gradient-text">Edits</span></h2>
+        </div>
+        <div class="filters reveal" id="filters"></div>
+      </div>
+      <div class="work-grid" id="workGrid"></div>
+    </div>
+  </section>
+
+  <!-- ===================== SERVICES ===================== -->
+  <section id="services">
+    <div class="wrap">
+      <span class="eyebrow reveal">What I Do</span>
+      <h2 class="title reveal">Editing <span class="gradient-text">Services</span></h2>
+      <p class="lead reveal">Every frame engineered for retention, emotion, and impact.</p>
+      <div class="services-grid" id="services"></div>
+    </div>
+  </section>
+
+  <!-- ===================== ABOUT ===================== -->
+  <section id="about">
+    <div class="wrap about-grid">
+      <div class="about-photo glass reveal" id="aboutPhoto"></div>
+      <div class="about-text">
+        <span class="eyebrow reveal">About Me</span>
+        <h2 class="title reveal">The editor behind <span class="gradient-text">the story</span></h2>
+        <p class="reveal d1" id="aboutBio"></p>
+        <div class="chips reveal d2" id="aboutChips"></div>
+        <div class="about-badge-holder" style="display:none"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== CONTACT ===================== -->
+  <section id="contact">
+    <div class="wrap">
+      <div class="contact-card glass reveal">
+        <span class="eyebrow">Get In Touch</span>
+        <h2 class="title" id="contactCta">Let's build something worth watching.</h2>
+        <p>Have a project in mind? I'd love to hear about it.</p>
+        <div class="hero-cta" id="contactBtns" style="justify-content:center"></div>
+        <div class="socials" id="socials"></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    © <span id="year"></span> <span id="footerName">Ashik Mahmud</span> · AM Visuals ·
+    <a href="dashboard.html">Dashboard</a>
+  </div>
+</footer>
+
+<!-- ===================== VIDEO MODAL ===================== -->
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <button class="modal-close" id="modalClose">✕</button>
+    <div class="frame" id="modalFrame"></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script src="js/content.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
