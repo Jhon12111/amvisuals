@@ -1,9 +1,8 @@
 /* =========================================================================
-   AM VISUALS — 3D Background: "The Edit Suite"
-   A stylised video-editing app that assembles from separate parts:
-   a preview monitor, timeline tracks with clip blocks, a sweeping playhead,
-   media bin + effects panels. Explodes on load then snaps together, then
-   floats with mouse parallax + scroll drift. Theme-reactive (gold/ember).
+   AM VISUALS — 3D Background: "Film Strips"
+   Recognisable cinema film strips (frames + sprocket holes) floating at
+   different depths, running like film through a projector (frames scroll).
+   Mouse parallax + scroll drift. Theme-tinted (gold/ember).
    Falls back silently if THREE / WebGL is unavailable.
    ========================================================================= */
 (function () {
@@ -12,136 +11,100 @@
   if (!canvas) return;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 200);
-  camera.position.set(0, 0, 22);
+  const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.1, 200);
+  camera.position.set(0, 0, 20);
 
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.setSize(innerWidth, innerHeight);
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 
-  /* ---- theme colours from CSS vars ---- */
   function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
-  function themeCols() {
-    return {
-      gold: new THREE.Color(css("--accent") || "#ffc23c"),
-      amber: new THREE.Color(css("--accent-2") || "#ff8a1e"),
-      cream: new THREE.Color(css("--accent-3") || "#ffe6a0"),
-      panel: new THREE.Color("#140f08"),
-    };
-  }
-  let C = themeCols();
+  let gold = new THREE.Color(css("--accent") || "#ffc23c");
 
-  /* ---- lights ---- */
-  scene.add(new THREE.AmbientLight(0xffffff, 0.35));
-  const key = new THREE.PointLight(C.gold.getHex(), 1.4, 120);
-  key.position.set(10, 14, 24); scene.add(key);
-  const rim = new THREE.PointLight(C.amber.getHex(), 1.0, 120);
-  rim.position.set(-16, -10, 10); scene.add(rim);
-
-  /* ---- the rig ---- */
-  const rig = new THREE.Group();
-  scene.add(rig);
-  const parts = [];       // { mesh, hp:Vector3, hr:Euler, ep:Vector3, er:Euler }
-  const emissives = [];   // materials to recolor on theme change
-
-  function rand(a, b) { return a + Math.random() * (b - a); }
-
-  function panelMat(color, emi) {
-    const m = new THREE.MeshStandardMaterial({
-      color, emissive: emi || 0x000000, emissiveIntensity: emi ? 0.9 : 0.0,
-      metalness: 0.4, roughness: 0.55, transparent: true, opacity: 0.96,
-    });
-    if (emi) emissives.push(m);
-    return m;
-  }
-  // rounded-ish panel via box
-  function box(w, h, d) { return new THREE.BoxGeometry(w, h, d); }
-
-  function addPart(mesh, x, y, z, rx, ry, rz) {
-    mesh.position.set(x, y, z);
-    mesh.rotation.set(rx || 0, ry || 0, rz || 0);
-    rig.add(mesh);
-    parts.push({
-      mesh,
-      hp: mesh.position.clone(),
-      hr: mesh.rotation.clone(),
-      ep: new THREE.Vector3(x + rand(-26, 26), y + rand(-20, 20), z + rand(-30, 24)),
-      er: new THREE.Euler(rand(-3, 3), rand(-3, 3), rand(-3, 3)),
-    });
-  }
-  function edge(w, h, d, x, y, z) {
-    // glowing frame outline using a slightly larger wireframe box
-    const g = new THREE.EdgesGeometry(box(w, h, d));
-    const mat = new THREE.LineBasicMaterial({ color: C.gold, transparent: true, opacity: 0.5 });
-    emissives.push(mat);
-    const l = new THREE.LineSegments(g, mat);
-    addPart(l, x, y, z);
-    return l;
-  }
-
-  /* ===== 1) PREVIEW MONITOR (top) ===== */
-  const mon = new THREE.Mesh(box(11, 6.4, 0.4), panelMat(C.panel));
-  addPart(mon, 0, 3.6, 0);
-  // screen glow inset
-  const screen = new THREE.Mesh(box(10, 5.4, 0.1), panelMat(0x0b0906, C.amber.getHex()));
-  screen.material.emissiveIntensity = 0.25;
-  addPart(screen, 0, 3.6, 0.28);
-  edge(11, 6.4, 0.4, 0, 3.6, 0);
-
-  /* ===== 2) TIMELINE base (bottom) ===== */
-  const tl = new THREE.Mesh(box(15.5, 5.2, 0.35), panelMat(C.panel));
-  addPart(tl, 0, -4.2, 0);
-  edge(15.5, 5.2, 0.35, 0, -4.2, 0);
-
-  /* ===== 3) TIMELINE TRACKS + CLIPS ===== */
-  const TRACKS = 4, trackH = 0.9, top = -2.6;
-  const clipShades = [C.gold, C.amber, C.cream];
-  for (let t = 0; t < TRACKS; t++) {
-    const y = top - t * (trackH + 0.18);
-    // faint track lane
-    const lane = new THREE.Mesh(box(14.4, trackH, 0.12), panelMat(0x1a130a));
-    addPart(lane, 0, y, 0.24);
-    // clips of random widths across the lane
-    let x = -6.9;
-    while (x < 6.6) {
-      const w = rand(1.1, 3.0);
-      if (x + w > 7) break;
-      const shade = clipShades[((t + Math.floor(x)) % clipShades.length + clipShades.length) % clipShades.length];
-      const clip = new THREE.Mesh(box(w - 0.14, trackH - 0.18, 0.22), panelMat(0x120d07, shade.getHex()));
-      clip.material.emissiveIntensity = 0.55;
-      addPart(clip, x + w / 2, y, 0.42);
-      x += w + rand(0.12, 0.5);
+  /* ---- draw a film-strip texture on a 2D canvas ---- */
+  function makeStripTexture() {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 160;
+    const g = c.getContext("2d");
+    // strip body
+    g.fillStyle = "#0c0a07"; g.fillRect(0, 0, c.width, c.height);
+    // top/bottom edge tint
+    g.fillStyle = "rgba(255,255,255,.10)";
+    g.fillRect(0, 0, c.width, 3); g.fillRect(0, c.height - 3, c.width, 3);
+    // sprocket holes (top & bottom rows)
+    const hole = 18, gap = 32, r = 4;
+    g.fillStyle = "#e9e4d6";
+    for (let x = 12; x < c.width; x += gap) {
+      roundRect(g, x, 12, hole, 12, r); g.fill();
+      roundRect(g, x, c.height - 24, hole, 12, r); g.fill();
     }
+    // frame windows (the picture cells)
+    const fw = 108, fh = 78, fy = 40;
+    g.lineWidth = 2;
+    for (let i = 0, x = 16; x + fw < c.width; i++, x += fw + 12) {
+      // cell screen — subtle vertical gradient
+      const grd = g.createLinearGradient(0, fy, 0, fy + fh);
+      grd.addColorStop(0, "rgba(255,255,255,.16)");
+      grd.addColorStop(1, "rgba(255,255,255,.04)");
+      g.fillStyle = grd;
+      roundRect(g, x, fy, fw, fh, 6); g.fill();
+      // bright frame border
+      g.strokeStyle = "rgba(255,255,255,.55)";
+      roundRect(g, x, fy, fw, fh, 6); g.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.repeat.x = 2;
+    return tex;
+  }
+  function roundRect(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
   }
 
-  /* ===== 4) PLAYHEAD (sweeps across timeline) ===== */
-  const playhead = new THREE.Mesh(box(0.08, 5.4, 0.5), panelMat(0xfff2cf, C.cream.getHex()));
-  playhead.material.emissiveIntensity = 1.4;
-  addPart(playhead, -7, -4.0, 0.6);
-  const phHome = playhead.position.clone();
+  /* ---- build several strips at varied depths ---- */
+  const strips = [];
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const configs = [
+    { x: -8, y: 5, z: -6, rot: -0.5, w: 22, speed: 0.0016 },
+    { x: 9, y: 2, z: -10, rot: 0.7, w: 26, speed: 0.0011 },
+    { x: -6, y: -5, z: -3, rot: 0.35, w: 18, speed: 0.0022 },
+    { x: 7, y: -7, z: -14, rot: -0.9, w: 30, speed: 0.0008 },
+    { x: 0, y: 8, z: -16, rot: 0.15, w: 28, speed: 0.0013 },
+    { x: -12, y: -1, z: -20, rot: 1.2, w: 34, speed: 0.0007 },
+  ];
+  configs.forEach(cf => {
+    const tex = makeStripTexture();
+    tex.offset.x = Math.random();
+    const h = cf.w * (160 / 512);
+    const mat = new THREE.MeshBasicMaterial({ map: tex, color: gold, transparent: true, opacity: 0.5, depthWrite: false });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(cf.w, h), mat);
+    mesh.position.set(cf.x, cf.y, cf.z);
+    mesh.rotation.z = cf.rot;
+    mesh.rotation.y = rand(-0.3, 0.3);
+    scene.add(mesh);
+    // soft glow plane behind
+    const glow = new THREE.Mesh(
+      new THREE.PlaneGeometry(cf.w * 1.15, h * 2.2),
+      new THREE.MeshBasicMaterial({ color: gold, transparent: true, opacity: 0.05, depthWrite: false })
+    );
+    glow.position.copy(mesh.position); glow.position.z -= 0.4; glow.rotation.copy(mesh.rotation);
+    scene.add(glow);
+    strips.push({ mesh, glow, tex, speed: cf.speed, baseY: cf.y, phase: Math.random() * 6, mats: [mat, glow.material] });
+  });
 
-  /* ===== 5) SIDE PANELS: media bin (L) + effects (R) ===== */
-  const bin = new THREE.Mesh(box(2.4, 6.4, 0.3), panelMat(C.panel));
-  addPart(bin, -8.9, 3.4, -0.4, 0, 0.5, 0);
-  edge(2.4, 6.4, 0.3, -8.9, 3.4, -0.4);
-  for (let i = 0; i < 4; i++) { // thumbnails in bin
-    const th = new THREE.Mesh(box(1.7, 1.0, 0.14), panelMat(0x120d07, clipShades[i % 3].getHex()));
-    th.material.emissiveIntensity = 0.4;
-    addPart(th, -8.9, 5.2 - i * 1.35, -0.2, 0, 0.5, 0);
-  }
-  const fx = new THREE.Mesh(box(2.2, 6.4, 0.3), panelMat(C.panel));
-  addPart(fx, 8.9, 3.4, -0.4, 0, -0.5, 0);
-  edge(2.2, 6.4, 0.3, 8.9, 3.4, -0.4);
-
-  /* ===== 6) TOOLBAR buttons ===== */
-  for (let i = 0; i < 6; i++) {
-    const b = new THREE.Mesh(box(0.7, 0.7, 0.25), panelMat(0x161009, C.gold.getHex()));
-    b.material.emissiveIntensity = 0.5;
-    addPart(b, -3 + i * 1.2, 7.4, 0.2);
-  }
-
-  /* ---- init: place parts at exploded start ---- */
-  parts.forEach(p => { p.mesh.position.copy(p.ep); p.mesh.rotation.copy(p.er); p.mesh.material && (p.mesh.material.opacity = 0); });
+  /* ---- dust particles for depth ---- */
+  const pN = 260, pg = new THREE.BufferGeometry(), pa = new Float32Array(pN * 3);
+  for (let i = 0; i < pN * 3; i++) pa[i] = (Math.random() - 0.5) * 44;
+  pg.setAttribute("position", new THREE.BufferAttribute(pa, 3));
+  const pm = new THREE.PointsMaterial({ color: gold, size: 0.05, transparent: true, opacity: 0.5, depthWrite: false });
+  const points = new THREE.Points(pg, pm);
+  scene.add(points);
 
   /* ---- interaction ---- */
   const m = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -153,48 +116,32 @@
     renderer.setSize(innerWidth, innerHeight);
   });
   window.addEventListener("amv:themechange", () => {
-    C = themeCols();
-    emissives.forEach(mat => { if (mat.emissive) mat.emissive.copy(C.gold); if (mat.color && mat.isLineBasicMaterial) mat.color.copy(C.gold); });
-    key.color.copy(C.gold); rim.color.copy(C.amber);
+    gold = new THREE.Color(css("--accent") || "#ffc23c");
+    strips.forEach(s => s.mats.forEach(mt => mt.color.copy(gold)));
+    pm.color.copy(gold);
   });
 
   /* ---- animate ---- */
-  let t = 0, asm = 0;
-  const ease = x => 1 - Math.pow(1 - x, 3);
+  let t = 0;
   function animate() {
     requestAnimationFrame(animate);
     t += 0.01;
-    if (asm < 1) asm = Math.min(1, asm + 0.008);   // assembly progress
-    const e = ease(asm);
-
-    parts.forEach((p, i) => {
-      // lerp exploded -> home
-      p.mesh.position.lerpVectors(p.ep, p.hp, e);
-      p.mesh.rotation.x = p.er.x + (p.hr.x - p.er.x) * e;
-      p.mesh.rotation.y = p.er.y + (p.hr.y - p.er.y) * e;
-      p.mesh.rotation.z = p.er.z + (p.hr.z - p.er.z) * e;
-      if (p.mesh.material) p.mesh.material.opacity = (p.mesh.material.userData?.base ?? 0.96) * e * (p.mesh.type === "LineSegments" ? 0.55 : 1);
-      // gentle idle bob once assembled
-      if (asm > .98) p.mesh.position.y += Math.sin(t + i) * 0.006;
+    strips.forEach((s, i) => {
+      s.tex.offset.x += s.speed;                    // film runs
+      s.mesh.position.y = s.baseY + Math.sin(t * 0.4 + s.phase) * 0.5;
+      s.glow.position.y = s.mesh.position.y;
+      s.mesh.rotation.z += 0.0003 * (i % 2 ? 1 : -1);
+      s.glow.rotation.z = s.mesh.rotation.z;
     });
+    points.rotation.y += 0.0004;
 
-    // playhead sweep (only after assembled)
-    if (asm > .98) {
-      const sweep = ((t * 0.28) % 1);
-      playhead.position.x = -7 + sweep * 14;
-      playhead.position.y = phHome.y;
-    }
-
-    // rig parallax + scroll drift + slow turn
     m.x += (m.tx - m.x) * 0.05; m.y += (m.ty - m.y) * 0.05;
-    rig.rotation.y = m.x * 0.28 + Math.sin(t * 0.15) * 0.05;
-    rig.rotation.x = m.y * 0.16 + 0.04;
-    rig.position.y = -scrollY * 0.006;
-    rig.position.x = m.x * 0.6;
+    scene.rotation.y = m.x * 0.12;
+    scene.rotation.x = m.y * 0.08;
+    camera.position.y = -scrollY * 0.004;
+    camera.lookAt(0, camera.position.y * 0.4, 0);
 
     renderer.render(scene, camera);
   }
-  // store base opacity so line vs solid keep their target
-  parts.forEach(p => { if (p.mesh.material) p.mesh.material.userData = { base: p.mesh.type === "LineSegments" ? 0.55 : 0.96 }; });
   animate();
 })();

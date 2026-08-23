@@ -116,31 +116,47 @@
      ========================================================================= */
   const tv = $("#tv"), tvScreen = $("#tvScreen"), tvScroll = $("#tvScroll");
   const heroStage = $("#heroStage"), heroCopy = $("#heroCopy"), heroHint = $("#heroHint");
-  let tvFrame = null, muted = true, paused = false;
+  let player = null, muted = true, paused = false;
 
-  function ytCmd(func, args) {
-    if (!tvFrame) return;
-    tvFrame.contentWindow.postMessage(JSON.stringify({ event: "command", func, args: args || [] }), "*");
+  // load the YouTube IFrame Player API once, then run cb
+  function loadYT(cb) {
+    if (window.YT && window.YT.Player) return cb();
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = function () { if (prev) try { prev(); } catch (e) {} cb(); };
+    if (!document.getElementById("yt-api")) {
+      const s = document.createElement("script");
+      s.id = "yt-api"; s.src = "https://www.youtube.com/iframe_api";
+      document.head.appendChild(s);
+    }
   }
 
   function powerOn() {
-    if (C.intro && C.intro.youtubeId) {
-      tvScreen.innerHTML = `<iframe id="tvFrame" src="${ytEmbed(C.intro.youtubeId, "&autoplay=1&mute=1&controls=0&enablejsapi=1&loop=0")}" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
-      tvFrame = $("#tvFrame");
-    } else {
+    if (!(C.intro && C.intro.youtubeId)) {
       tvScreen.innerHTML = `<div style="width:100%;height:100%;display:grid;place-items:center;color:#8a7f68;text-align:center;padding:20px;font-size:.9rem">Set your intro video<br>from the dashboard</div>`;
+      setTimeout(() => tv.classList.add("on"), 550);
+      return;
     }
-    setTimeout(() => tv.classList.add("on"), 550);
+    loadYT(() => {
+      player = new YT.Player("tvScreen", {
+        videoId: C.intro.youtubeId,
+        playerVars: { autoplay: 1, mute: 1, controls: 0, rel: 0, modestbranding: 1, playsinline: 1, loop: 0, fs: 0, disablekb: 1, iv_load_policy: 3 },
+        events: {
+          onReady: (e) => { try { e.target.mute(); e.target.playVideo(); } catch (x) {} tv.classList.add("on"); },
+        },
+      });
+    });
   }
-  // power on shortly after load so the fly-in reads first
-  setTimeout(powerOn, 900);
+  setTimeout(powerOn, 900); // let the fly-in read first
 
-  // sound toggle
+  // sound toggle (robust via player API)
   $("#tvSound").addEventListener("click", (e) => {
     e.stopPropagation();
+    if (!player) return;
     muted = !muted;
-    ytCmd(muted ? "mute" : "unMute");
-    if (!muted) ytCmd("playVideo");
+    try {
+      if (muted) { player.mute(); }
+      else { player.unMute(); player.playVideo(); paused = false; }
+    } catch (x) {}
     $("#tvSound").textContent = muted ? "🔇" : "🔊";
   });
 
@@ -156,7 +172,7 @@
     heroStage.style.pointerEvents = p > 0.85 ? "none" : "auto";
     heroHint.style.opacity = p > 0.04 ? "0" : "0.75";
     // pause once when scrolled away — it won't auto-resume (plays once)
-    if (p > 0.9 && !paused) { paused = true; ytCmd("pauseVideo"); }
+    if (p > 0.9 && !paused && player && typeof player.pauseVideo === "function") { paused = true; try { player.pauseVideo(); } catch (x) {} }
     // nav bg
     $("#nav").classList.toggle("scrolled", (window.scrollY || 0) > 40);
   }

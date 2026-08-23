@@ -4,6 +4,9 @@ node_modules/
 # vercel
 .vercel/
 
+# dev-only (local `serve` cache headers; Vercel uses vercel.json)
+serve.json
+
 # os / editor
 .DS_Store
 Thumbs.db
