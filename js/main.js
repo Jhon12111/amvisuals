@@ -59,8 +59,14 @@
     <div class="stat glass reveal"><div class="num"><span>${esc(s.value)}</span></div><div class="lbl">${esc(s.label)}</div></div>`).join("");
 
   /* ---------------- SERVICES ---------------- */
-  $("#services").innerHTML = C.services.map((s, i) => `
-    <div class="svc glass reveal d${(i % 3) + 1}"><div class="ico">${esc(s.icon)}</div><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></div>`).join("");
+  $("#servicesGrid").innerHTML = C.services.map((s, i) => `
+    <div class="svc glass reveal d${(i % 3) + 1}">
+      <span class="svc-idx">${String(i + 1).padStart(2, "0")}</span>
+      <div class="ico">${esc(s.icon)}</div>
+      <h3>${esc(s.title)}</h3>
+      <p>${esc(s.text)}</p>
+      <span class="svc-line"></span>
+    </div>`).join("");
 
   /* ---------------- WORK + FILTERS ---------------- */
   const workGrid = $("#workGrid"), filterBar = $("#filters");
