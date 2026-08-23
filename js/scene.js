@@ -67,42 +67,31 @@
     g.closePath();
   }
 
-  /* ---- build several strips at varied depths ---- */
+  /* ---- build a few clean, parallel strips near the edges (center stays clear) ---- */
   const strips = [];
-  const rand = (a, b) => a + Math.random() * (b - a);
+  const ANG = -0.32;                       // one shared angle → tidy, not messy
   const configs = [
-    { x: -8, y: 5, z: -6, rot: -0.5, w: 22, speed: 0.0016 },
-    { x: 9, y: 2, z: -10, rot: 0.7, w: 26, speed: 0.0011 },
-    { x: -6, y: -5, z: -3, rot: 0.35, w: 18, speed: 0.0022 },
-    { x: 7, y: -7, z: -14, rot: -0.9, w: 30, speed: 0.0008 },
-    { x: 0, y: 8, z: -16, rot: 0.15, w: 28, speed: 0.0013 },
-    { x: -12, y: -1, z: -20, rot: 1.2, w: 34, speed: 0.0007 },
+    { x: -12, y: 7,  z: -12, w: 30, speed: 0.0011, op: 0.26 },  // top-left sweep
+    { x: 13,  y: -8, z: -16, w: 34, speed: 0.0008, op: 0.20 },  // bottom-right sweep
+    { x: 16,  y: 9,  z: -22, w: 26, speed: 0.0009, op: 0.14 },  // far, faint
   ];
-  configs.forEach(cf => {
+  configs.forEach((cf, i) => {
     const tex = makeStripTexture();
-    tex.offset.x = Math.random();
+    tex.offset.x = i * 0.37;
     const h = cf.w * (160 / 512);
-    const mat = new THREE.MeshBasicMaterial({ map: tex, color: gold, transparent: true, opacity: 0.5, depthWrite: false });
+    const mat = new THREE.MeshBasicMaterial({ map: tex, color: gold, transparent: true, opacity: cf.op, depthWrite: false });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(cf.w, h), mat);
     mesh.position.set(cf.x, cf.y, cf.z);
-    mesh.rotation.z = cf.rot;
-    mesh.rotation.y = rand(-0.3, 0.3);
+    mesh.rotation.z = ANG;
     scene.add(mesh);
-    // soft glow plane behind
-    const glow = new THREE.Mesh(
-      new THREE.PlaneGeometry(cf.w * 1.15, h * 2.2),
-      new THREE.MeshBasicMaterial({ color: gold, transparent: true, opacity: 0.05, depthWrite: false })
-    );
-    glow.position.copy(mesh.position); glow.position.z -= 0.4; glow.rotation.copy(mesh.rotation);
-    scene.add(glow);
-    strips.push({ mesh, glow, tex, speed: cf.speed, baseY: cf.y, phase: Math.random() * 6, mats: [mat, glow.material] });
+    strips.push({ mesh, tex, speed: cf.speed, baseY: cf.y, phase: i * 2, mats: [mat] });
   });
 
-  /* ---- dust particles for depth ---- */
-  const pN = 260, pg = new THREE.BufferGeometry(), pa = new Float32Array(pN * 3);
-  for (let i = 0; i < pN * 3; i++) pa[i] = (Math.random() - 0.5) * 44;
+  /* ---- a few faint dust particles for depth ---- */
+  const pN = 120, pg = new THREE.BufferGeometry(), pa = new Float32Array(pN * 3);
+  for (let i = 0; i < pN * 3; i++) pa[i] = (Math.random() - 0.5) * 46;
   pg.setAttribute("position", new THREE.BufferAttribute(pa, 3));
-  const pm = new THREE.PointsMaterial({ color: gold, size: 0.05, transparent: true, opacity: 0.5, depthWrite: false });
+  const pm = new THREE.PointsMaterial({ color: gold, size: 0.045, transparent: true, opacity: 0.35, depthWrite: false });
   const points = new THREE.Points(pg, pm);
   scene.add(points);
 
@@ -126,12 +115,9 @@
   function animate() {
     requestAnimationFrame(animate);
     t += 0.01;
-    strips.forEach((s, i) => {
+    strips.forEach((s) => {
       s.tex.offset.x += s.speed;                    // film runs
-      s.mesh.position.y = s.baseY + Math.sin(t * 0.4 + s.phase) * 0.5;
-      s.glow.position.y = s.mesh.position.y;
-      s.mesh.rotation.z += 0.0003 * (i % 2 ? 1 : -1);
-      s.glow.rotation.z = s.mesh.rotation.z;
+      s.mesh.position.y = s.baseY + Math.sin(t * 0.35 + s.phase) * 0.4;
     });
     points.rotation.y += 0.0004;
 

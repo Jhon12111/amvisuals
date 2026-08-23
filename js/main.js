@@ -148,6 +148,19 @@
   }
   setTimeout(powerOn, 900); // let the fly-in read first
 
+  // Bulletproof "play once": pause the reel as soon as the hero scrolls out of view.
+  const heroEl = document.querySelector(".hero");
+  if (heroEl && "IntersectionObserver" in window) {
+    const hio = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (!e.isIntersecting || e.intersectionRatio < 0.4) {
+          if (player && typeof player.pauseVideo === "function") { paused = true; try { player.pauseVideo(); } catch (x) {} }
+        }
+      });
+    }, { threshold: [0, 0.4, 0.8] });
+    hio.observe(heroEl);
+  }
+
   // sound toggle (robust via player API)
   $("#tvSound").addEventListener("click", (e) => {
     e.stopPropagation();
@@ -164,11 +177,11 @@
   function onScroll() {
     const vh = innerHeight || 800;
     const p = clamp((window.scrollY || 0) / vh, 0, 1);
-    // TV rotates up (top tilts back) + rises + fades
-    tvScroll.style.transform = `translateY(${-p * 130}%) translateZ(${-p * 260}px) rotateX(${-p * 84}deg) scale(${1 - p * 0.12})`;
-    tvScroll.style.opacity = `${clamp(1 - p * 1.15, 0, 1)}`;
-    heroCopy.style.transform = `translateY(${p * 46}px)`;
-    heroCopy.style.opacity = `${clamp(1 - p * 1.35, 0, 1)}`;
+    // TV rises + tilts up gently + fades (cleaner, less disorienting)
+    tvScroll.style.transform = `translateY(${-p * 82}%) translateZ(${-p * 180}px) rotateX(${-p * 40}deg) scale(${1 - p * 0.1})`;
+    tvScroll.style.opacity = `${clamp(1 - p * 1.3, 0, 1)}`;
+    heroCopy.style.transform = `translateY(${p * 40}px)`;
+    heroCopy.style.opacity = `${clamp(1 - p * 1.4, 0, 1)}`;
     heroStage.style.pointerEvents = p > 0.85 ? "none" : "auto";
     heroHint.style.opacity = p > 0.04 ? "0" : "0.75";
     // pause once when scrolled away — it won't auto-resume (plays once)
