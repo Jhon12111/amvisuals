@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="violet">
+<html lang="en" data-theme="gold">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,46 +16,15 @@
 </head>
 <body>
 
-<!-- Loader -->
 <div id="loader"><div class="loader-ring"></div></div>
 
-<!-- 3D background -->
+<!-- background -->
 <canvas id="bg-canvas"></canvas>
+<div class="bg-aurora"></div>
 <div class="bg-grid"></div>
 <div class="bg-vignette"></div>
 <div class="noise"></div>
-
-<!-- ===================== ANALOG TV INTRO ===================== -->
-<div class="tv-stage" id="tvStage">
-  <div class="tv-hint" id="tvHint">
-    <div class="h" id="tvHintH">PRESS PLAY</div>
-    <div class="s" id="tvHintS">Reel of the year</div>
-  </div>
-
-  <div class="tv" id="tv">
-    <div class="tv-antenna"></div>
-    <div class="tv-body">
-      <div class="tv-screen-frame">
-        <div class="tv-screen">
-          <div id="tvScreen"></div>
-          <div class="tv-static"></div>
-          <div class="tv-scan"></div>
-          <div class="tv-glow"></div>
-          <div class="tv-off"><div class="tv-power-line"></div></div>
-        </div>
-      </div>
-      <div class="tv-controls">
-        <div class="tv-brand">AM · VISUALS</div>
-        <div class="tv-knobs"><div class="knob"></div><div class="knob"></div></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="tv-actions">
-    <button class="tv-skip" id="tvSkip">Skip Intro</button>
-    <button class="tv-skip" id="tvEnter" style="border-color:var(--accent);color:var(--text)">Enter Site →</button>
-  </div>
-</div>
+<div id="spot"></div>
 
 <!-- ===================== NAV ===================== -->
 <nav class="nav" id="nav">
@@ -76,13 +45,41 @@
   </div>
 </nav>
 
-<main id="top">
+<!-- ===================== HERO (scroll spacer) ===================== -->
+<header class="hero" id="top"></header>
 
-  <!-- ===================== HERO ===================== -->
-  <header class="hero wrap">
-    <div class="hero-inner">
+<!-- Fixed 3D stage that holds the analog TV + hero copy -->
+<div class="hero-stage" id="heroStage">
+  <div class="inner">
+    <div class="tv-scroll" id="tvScroll">
+      <div class="tv-fly">
+        <div class="tv tv-idle" id="tv">
+          <div class="tv-antenna"></div>
+          <div class="tv-body">
+            <div class="tv-screen-frame">
+              <div class="tv-screen">
+                <div id="tvScreen"></div>
+                <div class="tv-static"></div>
+                <div class="tv-scan"></div>
+                <div class="tv-glow"></div>
+                <div class="tv-off"></div>
+              </div>
+            </div>
+            <div class="tv-controls">
+              <div class="tv-brand">AM · VISUALS</div>
+              <div class="tv-knobs">
+                <div class="knob"></div>
+                <button class="tv-sound" id="tvSound" title="Sound">🔇</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-copy" id="heroCopy">
       <div class="status"><span class="dot"></span><span id="availability">Available for new projects</span></div>
-      <h1><span class="line"><span class="gradient-text" id="heroName">Ashik Mahmud</span></span></h1>
+      <h1><span class="gradient-text split" id="heroName">Ashik Mahmud</span></h1>
       <p class="role" id="heroRole">A professional <b>Video Editor</b></p>
       <p class="tagline" id="heroTag">Talking Head · Long Form · Faceless Documentary</p>
       <div class="hero-cta">
@@ -90,14 +87,14 @@
         <a href="#contact" class="btn btn-ghost">Let's Talk</a>
       </div>
     </div>
-    <div class="hero-scroll"><span>Scroll</span><span class="bar"></span></div>
-  </header>
+  </div>
+</div>
+<div class="hero-hint" id="heroHint"><span>Scroll</span><span class="bar"></span></div>
 
+<main>
   <!-- ===================== STATS ===================== -->
-  <section style="padding-top:0">
-    <div class="wrap">
-      <div class="stats" id="stats"></div>
-    </div>
+  <section style="padding-top:40px">
+    <div class="wrap"><div class="stats" id="stats"></div></div>
   </section>
 
   <!-- ===================== WORK ===================== -->
@@ -133,7 +130,6 @@
         <h2 class="title reveal">The editor behind <span class="gradient-text">the story</span></h2>
         <p class="reveal d1" id="aboutBio"></p>
         <div class="chips reveal d2" id="aboutChips"></div>
-        <div class="about-badge-holder" style="display:none"></div>
       </div>
     </div>
   </section>
@@ -150,7 +146,6 @@
       </div>
     </div>
   </section>
-
 </main>
 
 <footer>

@@ -34,9 +34,9 @@ window.DEFAULT_CONTENT = {
     subheading: "Reel of the year",
   },
 
-  // Theme: "violet" (dark purple + blue + glow) or "gold" (dark yellow + black + glow)
+  // Theme: "gold" (gold + black + glow) or "ember" (hotter amber/orange + black)
   theme: {
-    active: "violet",
+    active: "gold",
   },
 
   stats: [

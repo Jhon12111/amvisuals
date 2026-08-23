@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="violet">
+<html lang="en" data-theme="gold">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -161,16 +161,10 @@
   <!-- ===== TV INTRO ===== -->
   <div class="panel" id="panel-intro">
     <div class="card glass">
-      <h2>Analog TV Intro</h2>
-      <p class="hint">When a visitor enters, an old analog TV powers on and plays your intro video (embedded from YouTube).</p>
-      <div class="switch"><input type="checkbox" id="introEnabled" data-bind="intro.enabled"><label for="introEnabled" style="margin:0">Enable the TV intro</label></div>
-      <div class="switch"><input type="checkbox" id="introAuto" data-bind="intro.autoOpen"><label for="introAuto" style="margin:0">Auto power-on the TV (else visitor clicks it)</label></div>
-      <label>Intro YouTube link or ID<input data-bind="intro.youtubeId" data-yt placeholder="https://youtu.be/xxxx or xxxx"></label>
-      <div class="grid2">
-        <label>Hint heading<input data-bind="intro.heading"></label>
-        <label>Hint subheading<input data-bind="intro.subheading"></label>
-      </div>
-      <p class="publish-note">💡 Paste a full YouTube link — the ID is extracted automatically. The video should be public or unlisted.</p>
+      <h2>Analog TV Reel (Hero)</h2>
+      <p class="hint">The 3D analog TV flies in on the homepage and auto-plays this video (muted, once per load). Visitors tap 🔊 for sound. Scrolling rotates the TV up to reveal the site.</p>
+      <label>Reel YouTube link or ID<input data-bind="intro.youtubeId" data-yt placeholder="https://youtu.be/xxxx or xxxx"></label>
+      <p class="publish-note">💡 Paste a full YouTube link — the ID is extracted automatically. Use a public or unlisted video. Autoplay always starts muted (browser rule); the 🔊 button unmutes.</p>
     </div>
   </div>
 
@@ -234,13 +228,13 @@
       <h2>Color Theme</h2>
       <p class="hint">Pick the vibe. Visitors can also toggle it live with the ◑ button.</p>
       <div class="theme-pick">
-        <button class="theme-card" data-theme-pick="violet">
-          <div class="sw"><i style="background:#8b5cff"></i><i style="background:#2f7bff"></i><i style="background:#05030d"></i></div>
-          <b>Violet Glow</b><span>Dark purple + blue + black</span>
-        </button>
         <button class="theme-card" data-theme-pick="gold">
-          <div class="sw"><i style="background:#ffc531"></i><i style="background:#ff8a1e"></i><i style="background:#08060a"></i></div>
-          <b>Gold Glow</b><span>Dark yellow + amber + black</span>
+          <div class="sw"><i style="background:#ffc23c"></i><i style="background:#ff8a1e"></i><i style="background:#070503"></i></div>
+          <b>Gold Glow</b><span>Gold + amber + black</span>
+        </button>
+        <button class="theme-card" data-theme-pick="ember">
+          <div class="sw"><i style="background:#ff9d2f"></i><i style="background:#ff551a"></i><i style="background:#0a0402"></i></div>
+          <b>Ember</b><span>Hot amber/orange + black</span>
         </button>
       </div>
     </div>

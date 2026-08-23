@@ -1,26 +1,23 @@
 /* =========================================================================
-   AMVISUALS — Main site logic
-   Renders all content from the AMV store, handles TV intro, theme, filters,
-   modal, reveal animations.
+   AM VISUALS — Main site logic
+   Scroll-driven analog-TV hero · split-text · tilt hovers · spotlight ·
+   gold/ember theme · content rendered from the AMV store.
    ========================================================================= */
 (function () {
   const C = window.AMV.load();
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, m => (
     { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-
   const ytThumb = (id) => id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : "";
-  const ytEmbed = (id, extra = "") => `https://www.youtube.com/embed/${id}?rel=0&modestbranding=1${extra}`;
+  const ytEmbed = (id, extra = "") => `https://www.youtube.com/embed/${id}?rel=0&modestbranding=1&playsinline=1${extra}`;
+  const THEMES = ["gold", "ember"];
 
-  /* ---- reveal-on-scroll observer (declared early to avoid TDZ) ---- */
+  /* ---- reveal observer (declared early) ---- */
   let io;
   function observeReveals() {
-    if (!io) {
-      io = new IntersectionObserver((entries) => {
-        entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } });
-      }, { threshold: 0.12 });
-    }
+    if (!io) io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.12 });
     $$(".reveal:not(.in)").forEach(el => io.observe(el));
   }
 
@@ -29,202 +26,174 @@
     document.documentElement.dataset.theme = name;
     window.dispatchEvent(new Event("amv:themechange"));
   }
-  applyTheme(C.theme.active || "violet");
-
-  $("#themeToggle")?.addEventListener("click", () => {
-    const next = document.documentElement.dataset.theme === "violet" ? "gold" : "violet";
+  applyTheme(THEMES.includes(C.theme.active) ? C.theme.active : "gold");
+  $("#themeToggle").addEventListener("click", () => {
+    const cur = document.documentElement.dataset.theme;
+    const next = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length];
     applyTheme(next);
-    // persist choice for the visitor session (not published)
-    try {
-      const saved = JSON.parse(localStorage.getItem(window.AMV.KEY) || "{}");
-      saved.theme = { active: next };
-      localStorage.setItem(window.AMV.KEY, JSON.stringify(saved));
-    } catch (e) {}
+    try { const s = JSON.parse(localStorage.getItem(window.AMV.KEY) || "{}"); s.theme = { active: next }; localStorage.setItem(window.AMV.KEY, JSON.stringify(s)); } catch (e) {}
   });
 
-  /* ---------------- RENDER: profile / hero ---------------- */
+  /* ---------------- PROFILE / HERO ---------------- */
   $("#brandName").textContent = C.meta.siteName || "AM Visuals";
   $("#brandMark").textContent = (C.profile.name || "AM").split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
-
-  $("#heroName").innerHTML = esc(C.profile.name);
   $("#heroRole").innerHTML = `A professional <b>${esc(C.profile.role)}</b>`;
   $("#heroTag").textContent = C.profile.tagline;
   $("#availability").textContent = C.profile.availability || "Available";
 
-  /* ---------------- RENDER: stats ---------------- */
+  // split-text hero name
+  (function splitName() {
+    const el = $("#heroName");
+    const text = C.profile.name || "";
+    el.textContent = "";
+    [...text].forEach((c, i) => {
+      const s = document.createElement("span");
+      s.className = "ch"; s.textContent = c === " " ? " " : c;
+      s.style.animationDelay = (0.5 + i * 0.045) + "s";
+      el.appendChild(s);
+    });
+  })();
+
+  /* ---------------- STATS ---------------- */
   $("#stats").innerHTML = C.stats.map(s => `
-    <div class="stat glass reveal">
-      <div class="num"><span>${esc(s.value)}</span></div>
-      <div class="lbl">${esc(s.label)}</div>
-    </div>`).join("");
+    <div class="stat glass reveal"><div class="num"><span>${esc(s.value)}</span></div><div class="lbl">${esc(s.label)}</div></div>`).join("");
 
-  /* ---------------- RENDER: services ---------------- */
+  /* ---------------- SERVICES ---------------- */
   $("#services").innerHTML = C.services.map((s, i) => `
-    <div class="svc glass reveal d${(i % 3) + 1}">
-      <div class="ico">${esc(s.icon)}</div>
-      <h3>${esc(s.title)}</h3>
-      <p>${esc(s.text)}</p>
-    </div>`).join("");
+    <div class="svc glass reveal d${(i % 3) + 1}"><div class="ico">${esc(s.icon)}</div><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></div>`).join("");
 
-  /* ---------------- RENDER: work + filters ---------------- */
-  const workGrid = $("#workGrid");
-  const filterBar = $("#filters");
+  /* ---------------- WORK + FILTERS ---------------- */
+  const workGrid = $("#workGrid"), filterBar = $("#filters");
   let activeCat = "All";
-
-  filterBar.innerHTML = C.categories.map(c =>
-    `<button class="filter ${c === "All" ? "active" : ""}" data-cat="${esc(c)}">${esc(c)}</button>`
-  ).join("");
+  filterBar.innerHTML = C.categories.map(c => `<button class="filter ${c === "All" ? "active" : ""}" data-cat="${esc(c)}">${esc(c)}</button>`).join("");
 
   function renderWork() {
     const items = C.work.filter(w => activeCat === "All" || w.category === activeCat);
-    if (!items.length) {
-      workGrid.innerHTML = `<div class="work-empty glass">No videos in this category yet. Add them from the dashboard.</div>`;
-      return;
-    }
+    if (!items.length) { workGrid.innerHTML = `<div class="work-empty glass">No videos here yet. Add them from the dashboard.</div>`; return; }
     workGrid.innerHTML = items.map(w => {
       const thumb = w.youtubeId ? ytThumb(w.youtubeId) : "";
-      // onerror: if the thumbnail is slow/blocked/deleted, hide the broken img
-      // and let the branded gradient backdrop + play button show instead.
-      const thumbHtml = thumb
-        ? `<img src="${thumb}" alt="${esc(w.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'">`
-        : `<div style="width:100%;height:100%;display:grid;place-items:center;color:var(--muted);font-size:2rem">🎬</div>`;
-      return `
-      <div class="work-card glass reveal" data-yt="${esc(w.youtubeId)}" data-title="${esc(w.title)}">
-        <div class="work-thumb">
-          ${thumbHtml}
-          <div class="play"><span>▶</span></div>
-        </div>
-        <div class="work-body">
-          <div class="cat">${esc(w.category)}</div>
-          <h3>${esc(w.title)}</h3>
-          <p>${esc(w.description)}</p>
-        </div>
-      </div>`;
+      const t = thumb ? `<img src="${thumb}" alt="${esc(w.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : "";
+      return `<div class="work-card glass reveal" data-yt="${esc(w.youtubeId)}">
+        <div class="work-thumb">${t}<div class="play"><span>▶</span></div></div>
+        <div class="work-body"><div class="cat">${esc(w.category)}</div><h3>${esc(w.title)}</h3><p>${esc(w.description)}</p></div></div>`;
     }).join("");
     observeReveals();
     $$(".work-card", workGrid).forEach(card => {
-      card.addEventListener("click", () => {
-        const yt = card.dataset.yt;
-        if (yt) openModal(yt);
-      });
+      card.addEventListener("click", () => { if (card.dataset.yt) openModal(card.dataset.yt); });
+      attachTilt(card);
     });
   }
-
-  filterBar.addEventListener("click", (e) => {
-    const btn = e.target.closest(".filter");
-    if (!btn) return;
+  filterBar.addEventListener("click", e => {
+    const b = e.target.closest(".filter"); if (!b) return;
     $$(".filter", filterBar).forEach(f => f.classList.remove("active"));
-    btn.classList.add("active");
-    activeCat = btn.dataset.cat;
-    renderWork();
+    b.classList.add("active"); activeCat = b.dataset.cat; renderWork();
   });
   renderWork();
 
-  /* ---------------- RENDER: about ---------------- */
+  /* ---------------- ABOUT ---------------- */
   $("#aboutBio").textContent = C.profile.bio;
-  const photoBox = $("#aboutPhoto");
-  const photoInner = C.profile.photo
-    ? `<img src="${esc(C.profile.photo)}" alt="${esc(C.profile.name)}">`
-    : `<div class="ph">📷</div>`;
-  photoBox.innerHTML = photoInner +
-    `<div class="badge glass" id="aboutBadge"><b>${esc(C.profile.name)}</b><br>` +
-    `<span style="color:var(--muted)">${esc(C.profile.location)}</span></div>`;
-  $("#aboutChips").innerHTML = C.categories.filter(c => c !== "All")
-    .map(c => `<span class="chip">${esc(c)}</span>`).join("");
+  const photoInner = C.profile.photo ? `<img src="${esc(C.profile.photo)}" alt="${esc(C.profile.name)}">` : `<div class="ph">📷</div>`;
+  $("#aboutPhoto").innerHTML = photoInner + `<div class="badge glass"><b>${esc(C.profile.name)}</b><br><span style="color:var(--muted)">${esc(C.profile.location)}</span></div>`;
+  $("#aboutChips").innerHTML = C.categories.filter(c => c !== "All").map(c => `<span class="chip">${esc(c)}</span>`).join("");
 
-  /* ---------------- RENDER: contact ---------------- */
+  /* ---------------- CONTACT ---------------- */
   $("#contactCta").textContent = C.contact.cta;
-  const mail = C.contact.email;
-  $("#contactBtns").innerHTML = `
-    ${mail ? `<a class="btn btn-primary" href="mailto:${esc(mail)}">✉ Email Me</a>` : ""}
-    ${C.contact.phone ? `<a class="btn btn-ghost" href="tel:${esc(C.contact.phone)}">📞 ${esc(C.contact.phone)}</a>` : ""}`;
-  $("#socials").innerHTML = C.contact.socials.filter(s => s.url)
-    .map(s => `<a class="social" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.platform)} ↗</a>`).join("");
-
+  $("#contactBtns").innerHTML = `${C.contact.email ? `<a class="btn btn-primary" href="mailto:${esc(C.contact.email)}">✉ Email Me</a>` : ""}${C.contact.phone ? `<a class="btn btn-ghost" href="tel:${esc(C.contact.phone)}">📞 ${esc(C.contact.phone)}</a>` : ""}`;
+  $("#socials").innerHTML = C.contact.socials.filter(s => s.url).map(s => `<a class="social" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.platform)} ↗</a>`).join("");
   $("#footerName").textContent = C.profile.name;
   $("#year").textContent = new Date().getFullYear();
 
   /* ---------------- VIDEO MODAL ---------------- */
-  const modal = $("#modal");
-  const modalFrame = $("#modalFrame");
-  function openModal(id) {
-    modalFrame.innerHTML = `<iframe src="${ytEmbed(id, "&autoplay=1")}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;
-    modal.classList.add("open");
-  }
+  const modal = $("#modal"), modalFrame = $("#modalFrame");
+  function openModal(id) { modalFrame.innerHTML = `<iframe src="${ytEmbed(id, "&autoplay=1")}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`; modal.classList.add("open"); }
   function closeModal() { modal.classList.remove("open"); modalFrame.innerHTML = ""; }
   $("#modalClose").addEventListener("click", closeModal);
-  modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
-  addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+  modal.addEventListener("click", e => { if (e.target === modal) closeModal(); });
+  addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
 
-  /* ---------------- ANALOG TV INTRO ---------------- */
-  const stage = $("#tvStage");
-  const tv = $("#tv");
-  const tvScreen = $("#tvScreen");
-  const introSeenKey = "amvisuals_intro_seen";
+  /* =========================================================================
+     ANALOG TV HERO — plays once on load, scroll rotates it up & away
+     ========================================================================= */
+  const tv = $("#tv"), tvScreen = $("#tvScreen"), tvScroll = $("#tvScroll");
+  const heroStage = $("#heroStage"), heroCopy = $("#heroCopy"), heroHint = $("#heroHint");
+  let tvFrame = null, muted = true, paused = false;
 
-  function bootTv() {
-    if (!C.intro.enabled) { stage.classList.add("hidden"); return; }
-    $("#tvHintH").textContent = C.intro.heading || "PRESS PLAY";
-    $("#tvHintS").textContent = C.intro.subheading || "";
+  function ytCmd(func, args) {
+    if (!tvFrame) return;
+    tvFrame.contentWindow.postMessage(JSON.stringify({ event: "command", func, args: args || [] }), "*");
+  }
 
-    const start = () => {
-      stage.classList.add("enlarged");
-      setTimeout(() => {
-        tv.classList.add("on");
-        if (C.intro.youtubeId) {
-          tvScreen.innerHTML = `<iframe src="${ytEmbed(C.intro.youtubeId, "&autoplay=1")}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;
-        } else {
-          tvScreen.innerHTML = `<div style="width:100%;height:100%;display:grid;place-items:center;color:#666;text-align:center;padding:20px">Set your intro video ID<br>from the dashboard</div>`;
-        }
-      }, 700);
-    };
+  function powerOn() {
+    if (C.intro && C.intro.youtubeId) {
+      tvScreen.innerHTML = `<iframe id="tvFrame" src="${ytEmbed(C.intro.youtubeId, "&autoplay=1&mute=1&controls=0&enablejsapi=1&loop=0")}" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+      tvFrame = $("#tvFrame");
+    } else {
+      tvScreen.innerHTML = `<div style="width:100%;height:100%;display:grid;place-items:center;color:#8a7f68;text-align:center;padding:20px;font-size:.9rem">Set your intro video<br>from the dashboard</div>`;
+    }
+    setTimeout(() => tv.classList.add("on"), 550);
+  }
+  // power on shortly after load so the fly-in reads first
+  setTimeout(powerOn, 900);
 
-    // click TV to power on
-    tv.addEventListener("click", (e) => {
-      if (e.target.closest(".tv-skip")) return;
-      if (!tv.classList.contains("on")) start();
+  // sound toggle
+  $("#tvSound").addEventListener("click", (e) => {
+    e.stopPropagation();
+    muted = !muted;
+    ytCmd(muted ? "mute" : "unMute");
+    if (!muted) ytCmd("playVideo");
+    $("#tvSound").textContent = muted ? "🔇" : "🔊";
+  });
+
+  /* ---- scroll-driven transform ---- */
+  function onScroll() {
+    const vh = innerHeight || 800;
+    const p = clamp((window.scrollY || 0) / vh, 0, 1);
+    // TV rotates up (top tilts back) + rises + fades
+    tvScroll.style.transform = `translateY(${-p * 130}%) translateZ(${-p * 260}px) rotateX(${-p * 84}deg) scale(${1 - p * 0.12})`;
+    tvScroll.style.opacity = `${clamp(1 - p * 1.15, 0, 1)}`;
+    heroCopy.style.transform = `translateY(${p * 46}px)`;
+    heroCopy.style.opacity = `${clamp(1 - p * 1.35, 0, 1)}`;
+    heroStage.style.pointerEvents = p > 0.85 ? "none" : "auto";
+    heroHint.style.opacity = p > 0.04 ? "0" : "0.75";
+    // pause once when scrolled away — it won't auto-resume (plays once)
+    if (p > 0.9 && !paused) { paused = true; ytCmd("pauseVideo"); }
+    // nav bg
+    $("#nav").classList.toggle("scrolled", (window.scrollY || 0) > 40);
+  }
+  tvScroll.style.transformOrigin = "center bottom";
+  addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  /* =========================================================================
+     Micro-interactions
+     ========================================================================= */
+  // 3D tilt on hover for cards
+  function attachTilt(el) {
+    el.addEventListener("pointermove", e => {
+      const r = el.getBoundingClientRect();
+      const rx = ((e.clientY - r.top) / r.height - 0.5) * -8;
+      const ry = ((e.clientX - r.left) / r.width - 0.5) * 8;
+      el.style.transform = `perspective(800px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-8px)`;
     });
-
-    if (C.intro.autoOpen) setTimeout(start, 1400);
+    el.addEventListener("pointerleave", () => { el.style.transform = ""; });
   }
+  $$(".svc").forEach(attachTilt);
 
-  function closeIntro() {
-    stage.classList.add("hidden");
-    tvScreen.innerHTML = "";
-    sessionStorage.setItem(introSeenKey, "1");
-    document.body.style.overflow = "";
-  }
-  $("#tvSkip").addEventListener("click", closeIntro);
-  $("#tvEnter").addEventListener("click", closeIntro);
+  // spotlight follows cursor
+  const spot = $("#spot");
+  addEventListener("pointermove", e => { spot.style.left = e.clientX + "px"; spot.style.top = e.clientY + "px"; spot.style.opacity = ".12"; }, { passive: true });
 
-  // Only show intro once per session
-  if (sessionStorage.getItem(introSeenKey)) {
-    stage.classList.add("hidden");
-  } else {
-    document.body.style.overflow = "hidden";
-    bootTv();
-  }
-
-  /* ---------------- NAV scroll + burger ---------------- */
-  const nav = $("#nav");
-  addEventListener("scroll", () => {
-    nav.classList.toggle("scrolled", window.scrollY > 40);
-  }, { passive: true });
-
+  /* ---- nav burger ---- */
   $("#burger").addEventListener("click", () => {
     const links = $("#navLinks");
     const open = links.style.display === "flex";
     Object.assign(links.style, open ? { display: "" } : {
-      display: "flex", position: "absolute", top: "70px", right: "20px",
-      flexDirection: "column", background: "var(--bg-2)", padding: "20px 26px",
-      borderRadius: "16px", border: "1px solid var(--border)", gap: "18px",
+      display: "flex", position: "absolute", top: "70px", right: "20px", flexDirection: "column",
+      background: "var(--bg-2)", padding: "20px 26px", borderRadius: "16px", border: "1px solid var(--border)", gap: "18px",
     });
   });
 
-  /* ---------------- REVEAL on scroll ---------------- */
   observeReveals();
-
-  /* ---------------- Loader off ---------------- */
-  addEventListener("load", () => setTimeout(() => $("#loader")?.classList.add("done"), 400));
-  setTimeout(() => $("#loader")?.classList.add("done"), 2500); // safety
+  addEventListener("load", () => setTimeout(() => $("#loader")?.classList.add("done"), 300));
+  setTimeout(() => $("#loader")?.classList.add("done"), 2500);
 })();
