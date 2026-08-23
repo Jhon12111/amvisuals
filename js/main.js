@@ -122,7 +122,14 @@
      ========================================================================= */
   const tv = $("#tv"), tvScreen = $("#tvScreen"), tvScroll = $("#tvScroll");
   const heroStage = $("#heroStage"), heroCopy = $("#heroCopy"), heroHint = $("#heroHint");
-  let player = null, muted = true, paused = false;
+  const tvClick = $("#tvClick"), ppIcon = $("#ppIcon");
+  let player = null, muted = true, paused = false, playing = false;
+
+  function setPlaying(v) {
+    playing = v;
+    tv.classList.toggle("paused", !v);
+    if (ppIcon) ppIcon.textContent = v ? "❚❚" : "▶";
+  }
 
   // load the YouTube IFrame Player API once, then run cb
   function loadYT(cb) {
@@ -147,12 +154,25 @@
         videoId: C.intro.youtubeId,
         playerVars: { autoplay: 1, mute: 1, controls: 0, rel: 0, modestbranding: 1, playsinline: 1, loop: 0, fs: 0, disablekb: 1, iv_load_policy: 3 },
         events: {
-          onReady: (e) => { try { e.target.mute(); e.target.playVideo(); } catch (x) {} tv.classList.add("on"); },
+          onReady: (e) => { try { e.target.mute(); e.target.playVideo(); } catch (x) {} tv.classList.add("on"); setPlaying(true); },
+          onStateChange: (e) => {
+            if (e.data === 1) setPlaying(true);            // playing
+            else if (e.data === 2 || e.data === 0) setPlaying(false); // paused / ended
+          },
         },
       });
     });
   }
   setTimeout(powerOn, 900); // let the fly-in read first
+
+  // click the screen to toggle play / pause
+  tvClick.addEventListener("click", () => {
+    if (!player) return;
+    try {
+      if (playing) { player.pauseVideo(); }
+      else { player.playVideo(); paused = false; }
+    } catch (x) {}
+  });
 
   // Bulletproof "play once": pause the reel as soon as the hero scrolls out of view.
   const heroEl = document.querySelector(".hero");
@@ -188,7 +208,9 @@
     tvScroll.style.opacity = `${clamp(1 - p * 1.3, 0, 1)}`;
     heroCopy.style.transform = `translateY(${p * 40}px)`;
     heroCopy.style.opacity = `${clamp(1 - p * 1.4, 0, 1)}`;
-    heroStage.style.pointerEvents = p > 0.85 ? "none" : "auto";
+    // once past the hero, fully remove the fixed stage from hit-testing so it
+    // can't block clicks on the sections below
+    heroStage.classList.toggle("gone", p > 0.82);
     heroHint.style.opacity = p > 0.04 ? "0" : "0.75";
     // pause once when scrolled away — it won't auto-resume (plays once)
     if (p > 0.9 && !paused && player && typeof player.pauseVideo === "function") { paused = true; try { player.pauseVideo(); } catch (x) {} }

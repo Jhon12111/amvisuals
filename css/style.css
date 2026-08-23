@@ -141,6 +141,7 @@ h2.title{font-size:clamp(2.1rem,5.4vw,3.6rem);font-weight:700;line-height:1.03;l
 .hero{height:100vh;position:relative}            /* scroll spacer for the fixed stage */
 .hero-stage{position:fixed;inset:0;z-index:3;display:grid;place-items:center;perspective:1500px;
   pointer-events:none;overflow:hidden;padding:104px 20px 44px}
+.hero-stage.gone{visibility:hidden}   /* removes the whole stage from hit-testing after the hero */
 .hero-stage .inner{pointer-events:auto;display:flex;flex-direction:column;align-items:center;transform-style:preserve-3d}
 
 /* TV */
@@ -190,6 +191,13 @@ h2.title{font-size:clamp(2.1rem,5.4vw,3.6rem);font-weight:700;line-height:1.03;l
 .tv-off{position:absolute;inset:0;z-index:7;background:radial-gradient(circle,#141210,#000 80%);transition:opacity .6s}
 .tv.on .tv-off{opacity:0;pointer-events:none}
 .tv.on .tv-static{opacity:0;transition:opacity .7s .25s}
+/* click-to-play/pause overlay (sits above the video iframe) */
+.tv-click{position:absolute;inset:0;z-index:8;display:grid;place-items:center;cursor:pointer;background:none;border:0}
+.pp-icon{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font-size:1.5rem;color:#fff;
+  background:rgba(0,0,0,.5);border:1px solid var(--border-strong);backdrop-filter:blur(4px);
+  box-shadow:0 0 30px var(--glow);opacity:0;transform:scale(.82);transition:.3s}
+.tv.paused .pp-icon{opacity:1;transform:scale(1)}      /* show ▶ when paused */
+.tv-click:hover .pp-icon{opacity:1;transform:scale(1)} /* reveal on hover while playing */
 
 /* control panel */
 .tv-panel{display:flex;align-items:center;gap:14px;margin-top:18px;padding:2px 8px}
@@ -316,8 +324,21 @@ h2.title{font-size:clamp(2.1rem,5.4vw,3.6rem);font-weight:700;line-height:1.03;l
   font-size:.9rem;font-weight:500;transition:.3s;display:inline-flex;gap:8px;align-items:center}
 .social:hover{border-color:var(--accent);box-shadow:0 0 22px var(--glow);transform:translateY(-3px)}
 
-footer{padding:44px 0;border-top:1px solid var(--border);text-align:center;color:var(--muted);font-size:.86rem;position:relative;z-index:2}
-footer a{color:var(--accent)}
+footer{padding:56px 0 38px;border-top:1px solid var(--border);position:relative;z-index:2;
+  background:linear-gradient(180deg,transparent,var(--bg-2))}
+.foot-top{display:flex;justify-content:space-between;align-items:center;gap:28px;flex-wrap:wrap;
+  padding-bottom:28px;border-bottom:1px solid var(--border)}
+.foot-brand{display:flex;align-items:center;gap:14px}
+.foot-name{font-weight:700;font-size:1.06rem}
+.foot-tag{color:var(--muted);font-size:.82rem;margin-top:3px}
+.foot-links{display:flex;gap:26px;flex-wrap:wrap}
+.foot-links a{color:var(--muted);font-size:.9rem;font-weight:500;transition:.25s;position:relative}
+.foot-links a:hover{color:var(--accent)}
+.foot-bottom{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;
+  padding-top:24px;color:var(--muted);font-size:.84rem}
+.foot-admin{width:36px;height:36px;border-radius:10px;border:1px solid var(--border);display:grid;place-items:center;
+  opacity:.45;transition:.3s;font-size:.95rem;color:var(--muted)}
+.foot-admin:hover{opacity:1;border-color:var(--accent);box-shadow:0 0 16px var(--glow);transform:rotate(40deg)}
 
 /* =========================================================================
    VIDEO MODAL

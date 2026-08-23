@@ -1,8 +1,8 @@
 /* =========================================================================
-   AM VISUALS — 3D Background: "Film Strips"
-   Recognisable cinema film strips (frames + sprocket holes) floating at
-   different depths, running like film through a projector (frames scroll).
-   Mouse parallax + scroll drift. Theme-tinted (gold/ember).
+   AM VISUALS — 3D Background: "Floating Edit Tools"
+   Recognisable editing tools (trim, hand, camera, erase, play, pen, zoom,
+   magnet, audio, clapper, timer) floating as glass chips at varied depths,
+   with gentle bob, drift, mouse parallax and scroll drift. Theme-tinted.
    Falls back silently if THREE / WebGL is unavailable.
    ========================================================================= */
 (function () {
@@ -13,120 +13,96 @@
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.1, 200);
   camera.position.set(0, 0, 20);
-
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.setSize(innerWidth, innerHeight);
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 
   function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
-  let gold = new THREE.Color(css("--accent") || "#ffc23c");
-
-  /* ---- draw a film-strip texture on a 2D canvas ---- */
-  function makeStripTexture() {
-    const c = document.createElement("canvas");
-    c.width = 512; c.height = 160;
-    const g = c.getContext("2d");
-    // strip body
-    g.fillStyle = "#0c0a07"; g.fillRect(0, 0, c.width, c.height);
-    // top/bottom edge tint
-    g.fillStyle = "rgba(255,255,255,.10)";
-    g.fillRect(0, 0, c.width, 3); g.fillRect(0, c.height - 3, c.width, 3);
-    // sprocket holes (top & bottom rows)
-    const hole = 18, gap = 32, r = 4;
-    g.fillStyle = "#e9e4d6";
-    for (let x = 12; x < c.width; x += gap) {
-      roundRect(g, x, 12, hole, 12, r); g.fill();
-      roundRect(g, x, c.height - 24, hole, 12, r); g.fill();
-    }
-    // frame windows (the picture cells)
-    const fw = 108, fh = 78, fy = 40;
-    g.lineWidth = 2;
-    for (let i = 0, x = 16; x + fw < c.width; i++, x += fw + 12) {
-      // cell screen — subtle vertical gradient
-      const grd = g.createLinearGradient(0, fy, 0, fy + fh);
-      grd.addColorStop(0, "rgba(255,255,255,.16)");
-      grd.addColorStop(1, "rgba(255,255,255,.04)");
-      g.fillStyle = grd;
-      roundRect(g, x, fy, fw, fh, 6); g.fill();
-      // bright frame border
-      g.strokeStyle = "rgba(255,255,255,.55)";
-      roundRect(g, x, fy, fw, fh, 6); g.stroke();
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.repeat.x = 2;
-    return tex;
+  function accentRGBA(a) {
+    const c = new THREE.Color(css("--accent") || "#ffc23c");
+    return `rgba(${(c.r * 255) | 0},${(c.g * 255) | 0},${(c.b * 255) | 0},${a})`;
   }
+  let borderColor = accentRGBA(0.55);
+
   function roundRect(g, x, y, w, h, r) {
-    g.beginPath();
-    g.moveTo(x + r, y);
-    g.arcTo(x + w, y, x + w, y + h, r);
-    g.arcTo(x + w, y + h, x, y + h, r);
-    g.arcTo(x, y + h, x, y, r);
-    g.arcTo(x, y, x + w, y, r);
-    g.closePath();
+    g.beginPath(); g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
   }
 
-  /* ---- build a few clean, parallel strips near the edges (center stays clear) ---- */
-  const strips = [];
-  const ANG = -0.32;                       // one shared angle → tidy, not messy
-  const configs = [
-    { x: -12, y: 7,  z: -12, w: 30, speed: 0.0011, op: 0.26 },  // top-left sweep
-    { x: 13,  y: -8, z: -16, w: 34, speed: 0.0008, op: 0.20 },  // bottom-right sweep
-    { x: 16,  y: 9,  z: -22, w: 26, speed: 0.0009, op: 0.14 },  // far, faint
-  ];
-  configs.forEach((cf, i) => {
-    const tex = makeStripTexture();
-    tex.offset.x = i * 0.37;
-    const h = cf.w * (160 / 512);
-    const mat = new THREE.MeshBasicMaterial({ map: tex, color: gold, transparent: true, opacity: cf.op, depthWrite: false });
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(cf.w, h), mat);
-    mesh.position.set(cf.x, cf.y, cf.z);
-    mesh.rotation.z = ANG;
-    scene.add(mesh);
-    strips.push({ mesh, tex, speed: cf.speed, baseY: cf.y, phase: i * 2, mats: [mat] });
+  /* draw a tool glyph on a glass chip */
+  function toolTexture(emoji) {
+    const c = document.createElement("canvas"); c.width = c.height = 150;
+    const g = c.getContext("2d");
+    // glass chip
+    g.fillStyle = "rgba(18,13,7,0.55)"; roundRect(g, 12, 12, 126, 126, 30); g.fill();
+    g.lineWidth = 2.5; g.strokeStyle = borderColor; roundRect(g, 12, 12, 126, 126, 30); g.stroke();
+    // top highlight
+    g.fillStyle = "rgba(255,240,210,0.06)"; roundRect(g, 16, 16, 118, 40, 24); g.fill();
+    // glyph
+    g.font = '74px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",serif';
+    g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(emoji, 75, 82);
+    const t = new THREE.CanvasTexture(c);
+    t.anisotropy = 4;
+    return t;
+  }
+
+  const TOOLS = ["✂️", "✋", "🎥", "🧽", "▶️", "✏️", "🔍", "🧲", "🔊", "🎬", "⏱️"];
+  const group = new THREE.Group();
+  scene.add(group);
+  const chips = [];
+  const rand = (a, b) => a + Math.random() * (b - a);
+
+  // spread across a ring so the centre stays fairly clear
+  TOOLS.forEach((em, i) => {
+    const tex = toolTexture(em);
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: rand(0.5, 0.85), depthWrite: false });
+    const sp = new THREE.Sprite(mat);
+    const ang = (i / TOOLS.length) * Math.PI * 2 + rand(-0.3, 0.3);
+    const rad = rand(9, 17);
+    const depth = rand(-4, -22);
+    const scl = 2.4 + depth * 0.05;             // farther = a touch smaller
+    sp.position.set(Math.cos(ang) * rad, Math.sin(ang) * rad * 0.62, depth);
+    sp.scale.set(scl, scl, 1);
+    group.add(sp);
+    chips.push({ sp, em, base: sp.position.clone(), phase: rand(0, 6.28), spd: rand(0.3, 0.8), amp: rand(0.4, 1.1), mat });
   });
 
-  /* ---- a few faint dust particles for depth ---- */
-  const pN = 120, pg = new THREE.BufferGeometry(), pa = new Float32Array(pN * 3);
+  /* faint dust for depth */
+  const pN = 90, pg = new THREE.BufferGeometry(), pa = new Float32Array(pN * 3);
   for (let i = 0; i < pN * 3; i++) pa[i] = (Math.random() - 0.5) * 46;
   pg.setAttribute("position", new THREE.BufferAttribute(pa, 3));
-  const pm = new THREE.PointsMaterial({ color: gold, size: 0.045, transparent: true, opacity: 0.35, depthWrite: false });
-  const points = new THREE.Points(pg, pm);
-  scene.add(points);
+  const pm = new THREE.PointsMaterial({ color: new THREE.Color(css("--accent") || "#ffc23c"), size: 0.045, transparent: true, opacity: 0.3, depthWrite: false });
+  scene.add(new THREE.Points(pg, pm));
 
-  /* ---- interaction ---- */
+  /* interaction */
   const m = { x: 0, y: 0, tx: 0, ty: 0 };
   addEventListener("pointermove", e => { m.tx = (e.clientX / innerWidth - .5) * 2; m.ty = (e.clientY / innerHeight - .5) * 2; }, { passive: true });
   let scrollY = 0;
   addEventListener("scroll", () => { scrollY = window.scrollY || 0; }, { passive: true });
-  addEventListener("resize", () => {
-    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-    renderer.setSize(innerWidth, innerHeight);
-  });
+  addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
   window.addEventListener("amv:themechange", () => {
-    gold = new THREE.Color(css("--accent") || "#ffc23c");
-    strips.forEach(s => s.mats.forEach(mt => mt.color.copy(gold)));
-    pm.color.copy(gold);
+    borderColor = accentRGBA(0.55);
+    chips.forEach(ch => { if (ch.mat.map) ch.mat.map.dispose(); ch.mat.map = toolTexture(ch.em); ch.mat.needsUpdate = true; });
+    pm.color.copy(new THREE.Color(css("--accent") || "#ffc23c"));
   });
 
-  /* ---- animate ---- */
+  /* animate */
   let t = 0;
   function animate() {
     requestAnimationFrame(animate);
     t += 0.01;
-    strips.forEach((s) => {
-      s.tex.offset.x += s.speed;                    // film runs
-      s.mesh.position.y = s.baseY + Math.sin(t * 0.35 + s.phase) * 0.4;
+    chips.forEach(ch => {
+      ch.sp.position.y = ch.base.y + Math.sin(t * ch.spd + ch.phase) * ch.amp;
+      ch.sp.position.x = ch.base.x + Math.cos(t * ch.spd * 0.7 + ch.phase) * ch.amp * 0.5;
+      ch.sp.material.rotation = Math.sin(t * 0.3 + ch.phase) * 0.12;
     });
-    points.rotation.y += 0.0004;
-
     m.x += (m.tx - m.x) * 0.05; m.y += (m.ty - m.y) * 0.05;
-    scene.rotation.y = m.x * 0.12;
-    scene.rotation.x = m.y * 0.08;
-    camera.position.y = -scrollY * 0.004;
-    camera.lookAt(0, camera.position.y * 0.4, 0);
-
+    group.rotation.y = m.x * 0.14;
+    group.rotation.x = m.y * 0.1;
+    group.position.y = -scrollY * 0.005;
+    camera.lookAt(0, group.position.y * 0.5, 0);
     renderer.render(scene, camera);
   }
   animate();
