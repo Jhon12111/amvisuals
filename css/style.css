@@ -57,7 +57,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 }
 
 /* ---------- Background layers ---------- */
-#bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+#bg-canvas{position:fixed;inset:0;z-index:1;pointer-events:none}  /* above the aurora/grid/vignette so tools stay visible */
 .bg-aurora{
   position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.7;
   background:
@@ -365,6 +365,55 @@ footer{padding:56px 0 38px;border-top:1px solid var(--border);position:relative;
   animation:spin 1s linear infinite;box-shadow:0 0 30px var(--glow)}
 @keyframes spin{to{transform:rotate(360deg)}}
 
+/* =========================================================================
+   POLISH — scrollbar, marquee, work overlay, active nav
+   ========================================================================= */
+#scrollbar{position:fixed;top:0;left:0;right:0;height:3px;z-index:50;transform:scaleX(0);transform-origin:left;
+  background:var(--grad);box-shadow:0 0 14px var(--glow);transition:transform .1s linear}
+
+.nav-links a.active{color:var(--text)}
+.nav-links a.active::after{width:100%}
+
+/* skills marquee */
+.marquee{position:relative;z-index:2;overflow:hidden;padding:20px 0;
+  border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+  background:linear-gradient(180deg,var(--bg-2),transparent);
+  -webkit-mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);
+  mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.marquee-track{display:inline-flex;align-items:center;gap:30px;white-space:nowrap;will-change:transform;animation:marq 30s linear infinite}
+@keyframes marq{to{transform:translateX(-50%)}}
+.marquee:hover .marquee-track{animation-play-state:paused}
+.mq-item{font-size:clamp(1.1rem,2.4vw,1.6rem);font-weight:700;text-transform:uppercase;letter-spacing:.02em;color:var(--text);opacity:.9}
+.mq-dot{color:var(--accent);font-size:.9rem;text-shadow:0 0 12px var(--glow)}
+
+/* work card chip + hover overlay */
+.work-chip{position:absolute;top:14px;left:14px;z-index:2;padding:6px 13px;border-radius:100px;
+  font-size:.66rem;letter-spacing:.13em;text-transform:uppercase;font-weight:600;color:var(--text);
+  background:rgba(0,0,0,.55);border:1px solid var(--border-strong);backdrop-filter:blur(6px)}
+.work-badge{position:absolute;bottom:14px;right:14px;z-index:2;width:40px;height:40px;border-radius:50%;
+  display:grid;place-items:center;font-size:.9rem;color:var(--text);
+  background:rgba(0,0,0,.5);border:1px solid var(--border-strong);backdrop-filter:blur(6px);transition:.4s}
+.work-card:hover .work-badge{opacity:0}
+.work-hover{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  background:radial-gradient(circle at 50% 60%,rgba(0,0,0,.35),rgba(0,0,0,.7));opacity:0;transition:.4s}
+.work-card:hover .work-hover{opacity:1}
+.wh-play{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:var(--grad);color:#160c00;
+  font-size:1.2rem;box-shadow:0 0 34px var(--glow);transform:scale(.82) translateY(6px);transition:.45s cubic-bezier(.2,.8,.2,1)}
+.work-card:hover .wh-play{transform:scale(1) translateY(0)}
+.wh-text{font-size:.74rem;letter-spacing:.22em;text-transform:uppercase;color:#fff;font-weight:600;opacity:0;transform:translateY(8px);transition:.45s .06s}
+.work-card:hover .wh-text{opacity:1;transform:none}
+
+/* stat top accent */
+.stat{position:relative}
+.stat::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:32px;height:2px;border-radius:2px;
+  background:var(--grad);box-shadow:0 0 12px var(--glow);opacity:.7}
+
+/* contact card premium glow */
+.contact-card{position:relative;background:
+  radial-gradient(90% 120% at 50% 0%,var(--glow) 0,transparent 45%),var(--surface)}
+.contact-card::after{content:"";position:absolute;inset:0;border-radius:22px;pointer-events:none;
+  box-shadow:inset 0 0 60px var(--glow);opacity:.25}
+
 /* responsive */
 @media(max-width:900px){
   .nav-links{display:none}
@@ -373,10 +422,16 @@ footer{padding:56px 0 38px;border-top:1px solid var(--border);position:relative;
   .services-grid{grid-template-columns:1fr}
   .about-grid{grid-template-columns:1fr;gap:36px}
   section{padding:96px 0}
+  .hero-stage{padding:92px 16px 40px}
+  .tv{width:min(440px,84vw)}
 }
 @media(max-width:560px){
   .stats{grid-template-columns:1fr}
-  .contact-card{padding:36px 24px}
+  .contact-card{padding:36px 22px}
   .work-grid{grid-template-columns:1fr}
+  .tv{width:88vw}
+  .hero-copy h1{font-size:2.1rem}
+  .hero-copy .role{font-size:.95rem}
+  .foot-top{flex-direction:column;align-items:flex-start;gap:20px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

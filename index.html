@@ -17,6 +17,7 @@
 <body>
 
 <div id="loader"><div class="loader-ring"></div></div>
+<div id="scrollbar"></div>
 
 <!-- background -->
 <canvas id="bg-canvas"></canvas>
@@ -97,9 +98,14 @@
 
 <main>
   <!-- ===================== STATS ===================== -->
-  <section style="padding-top:40px">
+  <section style="padding-top:40px;padding-bottom:70px">
     <div class="wrap"><div class="stats" id="stats"></div></div>
   </section>
+
+  <!-- ===================== SKILLS MARQUEE ===================== -->
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track" id="marqueeTrack"></div>
+  </div>
 
   <!-- ===================== WORK ===================== -->
   <section id="work">

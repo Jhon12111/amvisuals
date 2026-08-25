@@ -80,8 +80,12 @@
       const thumb = w.youtubeId ? ytThumb(w.youtubeId) : "";
       const t = thumb ? `<img src="${thumb}" alt="${esc(w.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : "";
       return `<div class="work-card glass reveal" data-yt="${esc(w.youtubeId)}">
-        <div class="work-thumb">${t}<div class="play"><span>▶</span></div></div>
-        <div class="work-body"><div class="cat">${esc(w.category)}</div><h3>${esc(w.title)}</h3><p>${esc(w.description)}</p></div></div>`;
+        <div class="work-thumb">${t}
+          <span class="work-chip">${esc(w.category)}</span>
+          <span class="work-badge">▶</span>
+          <div class="work-hover"><span class="wh-play">▶</span><span class="wh-text">Watch Reel</span></div>
+        </div>
+        <div class="work-body"><h3>${esc(w.title)}</h3><p>${esc(w.description)}</p></div></div>`;
     }).join("");
     observeReveals();
     $$(".work-card", workGrid).forEach(card => {
@@ -249,6 +253,43 @@
       background: "var(--bg-2)", padding: "20px 26px", borderRadius: "16px", border: "1px solid var(--border)", gap: "18px",
     });
   });
+
+  /* ---------------- SKILLS MARQUEE ---------------- */
+  (function marquee() {
+    const track = $("#marqueeTrack");
+    if (!track) return;
+    const items = ["Video Editing", "Color Grading", "Sound Design", "Motion Graphics",
+      "Storytelling", "Retention Editing", "Premiere Pro", "After Effects", "DaVinci Resolve"];
+    const chunk = items.map(x => `<span class="mq-item">${esc(x)}</span><span class="mq-dot">✦</span>`).join("");
+    track.innerHTML = chunk + chunk; // duplicated for a seamless loop
+  })();
+
+  /* ---------------- SCROLL PROGRESS BAR ---------------- */
+  const scrollbar = $("#scrollbar");
+  function updateProgress() {
+    const h = document.documentElement;
+    const max = h.scrollHeight - h.clientHeight;
+    const pct = max > 0 ? (h.scrollTop || document.body.scrollTop) / max : 0;
+    if (scrollbar) scrollbar.style.transform = `scaleX(${clamp(pct, 0, 1)})`;
+  }
+  addEventListener("scroll", updateProgress, { passive: true });
+  updateProgress();
+
+  /* ---------------- ACTIVE NAV LINK ---------------- */
+  (function activeNav() {
+    const links = $$("#navLinks a");
+    const map = {};
+    links.forEach(a => { const id = a.getAttribute("href").slice(1); if (id) map[id] = a; });
+    const secObs = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          links.forEach(l => l.classList.remove("active"));
+          map[e.target.id]?.classList.add("active");
+        }
+      });
+    }, { rootMargin: "-45% 0px -45% 0px" });
+    ["work", "services", "about", "contact"].forEach(id => { const s = document.getElementById(id); if (s) secObs.observe(s); });
+  })();
 
   observeReveals();
   addEventListener("load", () => setTimeout(() => $("#loader")?.classList.add("done"), 300));

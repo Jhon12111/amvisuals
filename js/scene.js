@@ -30,43 +30,51 @@
     g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
   }
 
-  /* draw a tool glyph on a glass chip */
-  function toolTexture(emoji) {
-    const c = document.createElement("canvas"); c.width = c.height = 150;
+  /* draw a tool glyph + its NAME on a glass chip so it's obvious what it is */
+  function toolTexture(emoji, label) {
+    const S = 256;
+    const c = document.createElement("canvas"); c.width = c.height = S;
     const g = c.getContext("2d");
     // glass chip
-    g.fillStyle = "rgba(18,13,7,0.55)"; roundRect(g, 12, 12, 126, 126, 30); g.fill();
-    g.lineWidth = 2.5; g.strokeStyle = borderColor; roundRect(g, 12, 12, 126, 126, 30); g.stroke();
+    g.fillStyle = "rgba(16,11,6,0.82)"; roundRect(g, 18, 24, S - 36, S - 78, 40); g.fill();
+    g.lineWidth = 3.5; g.strokeStyle = borderColor; roundRect(g, 18, 24, S - 36, S - 78, 40); g.stroke();
     // top highlight
-    g.fillStyle = "rgba(255,240,210,0.06)"; roundRect(g, 16, 16, 118, 40, 24); g.fill();
+    g.fillStyle = "rgba(255,240,210,0.10)"; roundRect(g, 24, 30, S - 48, 60, 30); g.fill();
     // glyph
-    g.font = '74px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",serif';
     g.textAlign = "center"; g.textBaseline = "middle";
-    g.fillText(emoji, 75, 82);
+    g.font = '104px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",serif';
+    g.fillText(emoji, S / 2, 118);
+    // label
+    g.font = '700 30px "Space Grotesk","Segoe UI",sans-serif';
+    g.fillStyle = accentRGBA(1);
+    g.fillText(label.toUpperCase(), S / 2, 196);
     const t = new THREE.CanvasTexture(c);
     t.anisotropy = 4;
     return t;
   }
 
-  const TOOLS = ["✂️", "✋", "🎥", "🧽", "▶️", "✏️", "🔍", "🧲", "🔊", "🎬", "⏱️"];
+  const TOOLS = [
+    ["✂️", "Trim"], ["✋", "Hand"], ["🎥", "Camera"], ["🧽", "Erase"], ["▶️", "Play"],
+    ["✏️", "Pen"], ["🔍", "Zoom"], ["🧲", "Snap"], ["🔊", "Audio"], ["🎬", "Cut"], ["⏱️", "Speed"],
+  ];
   const group = new THREE.Group();
   scene.add(group);
   const chips = [];
   const rand = (a, b) => a + Math.random() * (b - a);
 
-  // spread across a ring so the centre stays fairly clear
-  TOOLS.forEach((em, i) => {
-    const tex = toolTexture(em);
-    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: rand(0.5, 0.85), depthWrite: false });
+  // spread across an oval ring so the centre stays clear but each chip is clearly on-screen
+  TOOLS.forEach((tl, i) => {
+    const tex = toolTexture(tl[0], tl[1]);
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: rand(0.8, 1.0), depthWrite: false });
     const sp = new THREE.Sprite(mat);
-    const ang = (i / TOOLS.length) * Math.PI * 2 + rand(-0.3, 0.3);
-    const rad = rand(9, 17);
-    const depth = rand(-4, -22);
-    const scl = 2.4 + depth * 0.05;             // farther = a touch smaller
-    sp.position.set(Math.cos(ang) * rad, Math.sin(ang) * rad * 0.62, depth);
+    const ang = (i / TOOLS.length) * Math.PI * 2 + rand(-0.2, 0.2);
+    const rad = rand(8, 12);
+    const depth = rand(-1, -9);
+    const scl = 3.4 + depth * 0.06;
+    sp.position.set(Math.cos(ang) * rad * 1.35, Math.sin(ang) * rad * 0.78, depth);
     sp.scale.set(scl, scl, 1);
     group.add(sp);
-    chips.push({ sp, em, base: sp.position.clone(), phase: rand(0, 6.28), spd: rand(0.3, 0.8), amp: rand(0.4, 1.1), mat });
+    chips.push({ sp, tl, base: sp.position.clone(), phase: rand(0, 6.28), spd: rand(0.3, 0.7), amp: rand(0.4, 1.0), mat });
   });
 
   /* faint dust for depth */
@@ -84,7 +92,7 @@
   addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
   window.addEventListener("amv:themechange", () => {
     borderColor = accentRGBA(0.55);
-    chips.forEach(ch => { if (ch.mat.map) ch.mat.map.dispose(); ch.mat.map = toolTexture(ch.em); ch.mat.needsUpdate = true; });
+    chips.forEach(ch => { if (ch.mat.map) ch.mat.map.dispose(); ch.mat.map = toolTexture(ch.tl[0], ch.tl[1]); ch.mat.needsUpdate = true; });
     pm.color.copy(new THREE.Color(css("--accent") || "#ffc23c"));
   });
 
